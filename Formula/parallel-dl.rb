@@ -4,6 +4,7 @@ class ParallelDl < Formula
   desc "High-Performance Multi-Channel Download Accelerator with Anti-Throttle Watchdog"
   homepage "https://github.com/tawsifx/Para-DL"
   url "https://github.com/tawsifx/Para-DL/archive/refs/tags/v1.1.0.tar.gz"
+  sha256 "50cf515925463b07c488b2a3f3b9232961cb6b85b039095d64407a329752f136"
   license "MIT"
   head "https://github.com/tawsifx/Para-DL.git", branch: "main"
 
