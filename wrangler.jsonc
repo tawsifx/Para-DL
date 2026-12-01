@@ -2,10 +2,5 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "paradl",
   "compatibility_date": "2026-11-16",
-  "observability": {
-    "enabled": true
-  },
-  "assets": {
-    "directory": "site"
-  }
+  "pages_build_output_dir": "site"
 }

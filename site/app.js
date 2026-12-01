@@ -2,7 +2,7 @@
   const INSTALL_CMDS = {
     brew: "brew tap tawsifx/tap && brew install parallel-dl",
     self: "paradl install tawsifx/Para-DL",
-    win: "irm https://paradl.paradl.workers.dev/releases/v1.1.0/paradl-v1.1.0-windows-x86_64.zip -OutFile paradl.zip",
+    win: "irm https://paradl.pages.dev/releases/v1.1.0/paradl-v1.1.0-windows-x86_64.zip -OutFile paradl.zip",
     cargo: "cargo build --release --bin paradl --features media"
   };
 
