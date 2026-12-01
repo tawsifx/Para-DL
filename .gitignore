@@ -57,3 +57,4 @@ test.jpg
 site/releases/**/*.zip
 site/releases/**/*.dmg
 site/releases/**/*.exe
+site/releases/**/*.deb

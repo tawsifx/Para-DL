@@ -122,8 +122,8 @@
   } else if (ua.includes("linux")) {
     detected = "linux-x86_64";
     if (heroDl && heroLabel) {
-      heroDl.href = "/releases/v1.2.0/paradl-v1.2.0-linux-x86_64.tar.gz";
-      heroLabel.textContent = "Download paraDL v1.2.0 (.tar.gz)";
+      heroDl.href = "/releases/v1.2.0/paradl-v1.2.0-linux-x86_64.deb";
+      heroLabel.textContent = "Download paraDL v1.2.0 (.deb)";
     }
   }
   if (detected) {

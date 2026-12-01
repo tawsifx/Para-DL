@@ -52,7 +52,8 @@ Download the latest `.dmg` or `.exe` package (each includes both the Desktop GUI
 | **Windows** | x64 | `paradl-v*-windows-x86_64.exe` | Desktop GUI (`paraDL.exe`) + CLI (`paradl.exe` added to `PATH`) |
 | **macOS** | Apple Silicon (ARM64) | `paradl-v*-macos-arm64.dmg` | `paraDL.app` + bundled CLI (`Install CLI.command`) |
 | **macOS** | Intel (x86_64) | `paradl-v*-macos-x86_64.dmg` | `paraDL.app` + bundled CLI (`Install CLI.command`) |
-| **Linux** | x64 | `paradl-v*-linux-x86_64.tar.gz` | `paradl-gui` + `paradl` / `parallel-dl` |
+| **Linux** | x64 (`.deb`) | `paradl-v*-linux-x86_64.deb` | `paradl-gui` + `paradl` / `parallel-dl` + `.desktop` entry |
+| **Linux** | x64 (`.tar.gz`) | `paradl-v*-linux-x86_64.tar.gz` | `paradl-gui` + `paradl` / `parallel-dl` |
 
 If you already have `paradl` installed, you can self-update or install from GitHub Releases directly:
 

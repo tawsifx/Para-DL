@@ -170,18 +170,51 @@ jobs:
           Set-Content -Path "installer.nsi" -Value $nsi -Encoding UTF8
           & "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
 
-      - name: Package Linux .tar.gz (GUI + bundled CLI)
+      - name: Package Linux .tar.gz & .deb (GUI + bundled CLI)
         if: matrix.pkg == 'tar.gz'
         shell: bash
         run: |
-          ASSET="paradl-${{ steps.tag.outputs.tag }}-${{ matrix.asset_platform }}.tar.gz"
+          TAG="${{ steps.tag.outputs.tag }}"
+          VER="${{ steps.tag.outputs.version }}"
+          ASSET="paradl-${TAG}-${{ matrix.asset_platform }}.tar.gz"
+          DEB_ASSET="paradl-${TAG}-${{ matrix.asset_platform }}.deb"
           STAGE="dist/stage"
-          mkdir -p "$STAGE"
+          mkdir -p "$STAGE" "dist"
           cp "rust/target/${{ matrix.target }}/release/paradl-gui" "$STAGE/paradl-gui"
           cp "rust/target/${{ matrix.target }}/release/paradl" "$STAGE/paradl"
           chmod +x "$STAGE/paradl-gui" "$STAGE/paradl"
           ln -s paradl "$STAGE/parallel-dl"
           tar -C "$STAGE" -czf "dist/${ASSET}" paradl-gui paradl parallel-dl
+
+          DEB_ROOT="dist/deb-root"
+          mkdir -p "$DEB_ROOT/DEBIAN" "$DEB_ROOT/usr/bin" "$DEB_ROOT/usr/share/applications" "$DEB_ROOT/usr/share/icons/hicolor/512x512/apps"
+          cp "$STAGE/paradl-gui" "$DEB_ROOT/usr/bin/paradl-gui"
+          cp "$STAGE/paradl" "$DEB_ROOT/usr/bin/paradl"
+          ln -s paradl "$DEB_ROOT/usr/bin/parallel-dl"
+          cp "site/assets/paradl-logo.png" "$DEB_ROOT/usr/share/icons/hicolor/512x512/apps/paradl.png"
+
+          cat > "$DEB_ROOT/usr/share/applications/paradl.desktop" <<'DESKTOP'
+          [Desktop Entry]
+          Name=paraDL
+          Comment=16-Channel Pure-Rust Download Manager
+          Exec=/usr/bin/paradl-gui
+          Icon=paradl
+          Terminal=false
+          Type=Application
+          Categories=Network;FileTransfer;
+          DESKTOP
+
+          cat > "$DEB_ROOT/DEBIAN/control" <<CONTROL
+          Package: paradl
+          Version: ${VER}
+          Section: net
+          Priority: optional
+          Architecture: amd64
+          Maintainer: Tawsif Rahman <https://github.com/tawsifx/Para-DL>
+          Description: High-performance 16-channel download manager (GUI + CLI)
+          CONTROL
+
+          dpkg-deb --build --root-owner-group "$DEB_ROOT" "dist/${DEB_ASSET}"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -192,6 +225,7 @@ jobs:
             dist/paradl-*.exe
             dist/paradl-*.zip
             dist/paradl-*.tar.gz
+            dist/paradl-*.deb
           if-no-files-found: error
 
   release:
