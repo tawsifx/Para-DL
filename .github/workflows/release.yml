@@ -118,6 +118,11 @@ jobs:
 
           hdiutil create -volname "paraDL ${TAG}" -srcfolder "$STAGE" -ov -format UDZO "dist/${ASSET}"
 
+      - name: Install NSIS on Windows
+        if: matrix.pkg == 'exe'
+        shell: pwsh
+        run: choco install nsis -y --no-progress
+
       - name: Package Windows .exe installer & .zip (GUI + bundled CLI)
         if: matrix.pkg == 'exe'
         shell: pwsh
