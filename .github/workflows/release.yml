@@ -1,0 +1,134 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.1.0); defaults to current ref"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.asset_platform }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            target: aarch64-apple-darwin
+            asset_platform: macos-arm64
+            ext: tar.gz
+          - os: macos-14
+            target: x86_64-apple-darwin
+            asset_platform: macos-x86_64
+            ext: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset_platform: windows-x86_64
+            ext: zip
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset_platform: linux-x86_64
+            ext: tar.gz
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: tag
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
+          key: ${{ matrix.target }}
+
+      - name: Build paradl binary
+        working-directory: rust
+        run: cargo build --release --features media --bin paradl --target ${{ matrix.target }}
+
+      - name: Package Unix archive
+        if: matrix.ext == 'tar.gz'
+        shell: bash
+        run: |
+          ASSET="paradl-${{ steps.tag.outputs.tag }}-${{ matrix.asset_platform }}.tar.gz"
+          STAGE="dist/stage"
+          mkdir -p "$STAGE"
+          cp "rust/target/${{ matrix.target }}/release/paradl" "$STAGE/paradl"
+          chmod +x "$STAGE/paradl"
+          ln -s paradl "$STAGE/parallel-dl"
+          tar -C "$STAGE" -czf "dist/${ASSET}" paradl parallel-dl
+          echo "ASSET_NAME=${ASSET}" >> "$GITHUB_ENV"
+
+      - name: Package Windows archive
+        if: matrix.ext == 'zip'
+        shell: pwsh
+        run: |
+          $asset = "paradl-${{ steps.tag.outputs.tag }}-${{ matrix.asset_platform }}.zip"
+          $stage = "dist/stage"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "rust/target/${{ matrix.target }}/release/paradl.exe" "$stage/paradl.exe"
+          Copy-Item "$stage/paradl.exe" "$stage/parallel-dl.exe"
+          Compress-Archive -Path "$stage/paradl.exe", "$stage/parallel-dl.exe" -DestinationPath "dist/$asset" -Force
+          "ASSET_NAME=$asset" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.asset_platform }}
+          path: dist/${{ env.ASSET_NAME }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: tag
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          pattern: dist-*
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: release-assets
+        run: |
+          sha256sum paradl-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: paraDL ${{ steps.tag.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            release-assets/paradl-*
+            release-assets/SHA256SUMS.txt

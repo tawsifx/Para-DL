@@ -70,7 +70,7 @@ fn docs_do_not_advertise_retired_flags() {
 
 #[test]
 fn version_text_is_byte_exact_oracle_output() {
-    const ORACLE_VERSION: &str = "parallel-dl (paradl) v1.0.0\n";
+    const ORACLE_VERSION: &str = "parallel-dl (paradl) v1.1.0\n";
     assert_eq!(VERSION_TEXT, ORACLE_VERSION);
     let argv = vec!["--version".to_string()];
     assert_eq!(
@@ -531,7 +531,7 @@ fn version_first_wins_with_byte_exact_version_bytes() {
     let err = Cli::try_parse_from(["--version"]).unwrap_err();
     assert_eq!(err.kind(), clap::error::ErrorKind::DisplayVersion);
     assert_eq!(err.to_string(), VERSION_TEXT);
-    assert_eq!(VERSION_TEXT, "parallel-dl (paradl) v1.0.0\n");
+    assert_eq!(VERSION_TEXT, "parallel-dl (paradl) v1.1.0\n");
 }
 
 #[test]

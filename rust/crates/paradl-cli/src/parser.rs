@@ -15,7 +15,7 @@
 //! use paradl_cli::{Cli, ParseOutcome, VERSION_TEXT};
 //! let outcome = Cli::parse_command_line(vec!["--version".into()]).unwrap();
 //! assert!(matches!(outcome, ParseOutcome::Version));
-//! assert_eq!(VERSION_TEXT, "parallel-dl (paradl) v1.0.0\n");
+//! assert_eq!(VERSION_TEXT, "parallel-dl (paradl) v1.1.0\n");
 //! ```
 
 use clap::error::{ContextKind, ContextValue, ErrorKind};
@@ -31,7 +31,7 @@ use crate::{Error, ThrottleCli};
 pub const HELP_TEXT: &str = include_str!("../tests/fixtures/help.txt");
 
 /// Exact `--version` line emitted by the oracle's `action="version"` argument.
-pub const VERSION_TEXT: &str = "parallel-dl (paradl) v1.0.0\n";
+pub const VERSION_TEXT: &str = concat!("parallel-dl (paradl) v", env!("CARGO_PKG_VERSION"), "\n");
 
 /// Transfer backend selected by `--engine` (parity row L19).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -135,7 +135,7 @@ pub enum ParseOutcome {
 #[command(
     name = "parallel-dl",
     display_name = "parallel-dl (paradl)",
-    version = "v1.0.0",
+    version = concat!("v", env!("CARGO_PKG_VERSION")),
     disable_version_flag = true
 )]
 pub struct Cli {

@@ -65,7 +65,7 @@ mod tests {
 
     #[test]
     fn version_is_byte_exact_oracle() {
-        assert_eq!(paradl_cli::VERSION_TEXT, "parallel-dl (paradl) v1.0.0\n");
+        assert_eq!(paradl_cli::VERSION_TEXT, "parallel-dl (paradl) v1.1.0\n");
         assert_eq!(
             Cli::parse_command_line(vec!["--version".to_string()]).unwrap(),
             ParseOutcome::Version,

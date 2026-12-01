@@ -1,15 +1,15 @@
 # parallel-dl (`paradl`)
 
+[![GitHub Release](https://img.shields.io/github/v/release/tawsifx/Para-DL?sort=semver)](https://github.com/tawsifx/Para-DL/releases/latest)
+[![CI](https://github.com/tawsifx/Para-DL/actions/workflows/ci.yml/badge.svg)](https://github.com/tawsifx/Para-DL/actions/workflows/ci.yml)
 [![Rust 1.98+](https://img.shields.io/badge/rust-1.98+-orange.svg)](https://www.rust-lang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Platform: Windows & macOS](https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS-brightgreen.svg)]()
+[![Platform: macOS | Windows | Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%2010%2F11%20%7C%20Linux-brightgreen.svg)]()
 [![Architecture: x64 & ARM64](https://img.shields.io/badge/arch-x64%20%7C%20ARM64-blue.svg)]()
 
-> Fast, multi-channel download accelerator that bypasses ISP throttling with 16 parallel streams, adaptive watchdog recovery, and cryptographic verification — on Windows and macOS.
+> **Fast, 16-channel CLI download accelerator in pure Rust** — bypasses ISP throttling with an adaptive anti-throttle watchdog, SHA-256 checksum verification, and native support for GitHub Releases, Hugging Face models, Homebrew, pip, Apple IPSW, and media extraction on macOS, Windows, and Linux.
 
-`parallel-dl` (invokable as `paradl` or `parallel-dl`) is a **single native Rust binary**. It saturates your connection by splitting downloads across concurrent range channels, then automatically resets throttled flows with an adaptive p90 watchdog. Every file is verified with SHA-256 checksums before it lands on disk.
-
-**Python is not required for normal downloads.** The only Python component is an optional media worker (`yt-dlp`-based audio/video extraction) that the binary talks to over the versioned `paradl-media/1` protocol; media routes need Python 3.11+ and are enabled separately via a private virtual environment.
+`parallel-dl` (invokable as `paradl` or `parallel-dl`) is a **single native Rust binary** with **zero Python dependency**. It saturates your connection by splitting HTTP(S) downloads across up to 16 concurrent range channels, then automatically resets throttled flows with an adaptive p90 watchdog. Every file is verified with SHA-256 checksums before it lands on disk.
 
 ---
 
@@ -20,11 +20,11 @@
 | **16-Channel Parallel Engine** | Native in-process Rust (`paradl-engine`) engine splits HTTP(S) transfers into up to 16 concurrent range streams. A legacy aria2 backend is available via `--engine aria2`. |
 | **Anti-Throttle Watchdog** | Detects ISP shaping and recycles connections in-process (no daemon restart) to restore full speed. On no-Range single-stream servers it stays active for telemetry but does not cycle sockets. |
 | **SHA-256 Verification** | Cryptographically validates every download before writing to disk. |
-| **Cross-Platform** | Native Windows 10/11 and macOS (Intel & Apple Silicon) support. |
+| **Cross-Platform** | Native macOS (Apple Silicon & Intel), Windows 10/11 (x64), and Linux (x64) binaries. |
 | **Python Packages** | `paradl pip install <pkg>` / `pip upgrade <pkg>` — prefetches the wheelhouse (root + transitive wheels) with 16 channels, then installs offline via `uv` (or `python -m pip`). |
 | **Homebrew Formulae** | `paradl brew install <formula>` / `upgrade` / `update` — prefetches verified bottles into Homebrew's cache, then pours non-interactively. |
-| **GitHub Releases** | `paradl install <owner/repo>` — downloads and verifies release binaries. |
-| **Media & Audio** | YouTube/yt-dlp downloads with ID3 tagging, cover art, and 256kbps AAC extraction. |
+| **GitHub Releases** | `paradl install <owner/repo>` — downloads, verifies SHA-256 checksums, and installs release binaries. |
+| **Media & Audio** | Pure-Rust `yt-dlp-rs` worker (`paradl-media/1`) for YouTube/media downloads, ID3 tagging, cover art, and 256kbps AAC extraction. |
 | **Hugging Face Models** | `hf:` prefixed downloads for GGUF weights, safetensors, and AI models. |
 | **Apple IPSW Firmware** | `ipsw:` prefixed downloads with TSS signature verification. |
 | **REST API** | `paradl server` — built-in Rust API server (opt-in `api` feature) with task CRUD (mirrors Gopeed's MCP set). |
@@ -35,27 +35,41 @@
 
 ## Installation
 
-`paradl` and `parallel-dl` are **the same native binary** — there is no Python
-package, console script, or `pip`/`uv tool` install for the application itself.
+`paradl` and `parallel-dl` are **the same native Rust binary** — no Python runtime, Node.js, or external daemon is required.
 
-### Option 1: Via Homebrew (macOS)
+### Option 1: Pre-built GitHub Release (macOS / Windows / Linux)
+
+Download the latest binary archive and `SHA256SUMS.txt` from [**GitHub Releases**](https://github.com/tawsifx/Para-DL/releases/latest):
+
+| Platform | Architecture | Asset |
+|----------|--------------|-------|
+| **macOS** | Apple Silicon (ARM64) | `paradl-v*-macos-arm64.tar.gz` |
+| **macOS** | Intel (x86_64) | `paradl-v*-macos-x86_64.tar.gz` |
+| **Windows** | x64 | `paradl-v*-windows-x86_64.zip` |
+| **Linux** | x64 | `paradl-v*-linux-x86_64.tar.gz` |
+
+If you already have `paradl` installed, you can self-update or install from GitHub Releases directly:
+
+```bash
+paradl install tawsifx/Para-DL
+```
+
+### Option 2: Via Homebrew (macOS)
 
 ```bash
 brew tap tawsifx/tap
 brew install parallel-dl
 ```
 
-This builds the Rust binary into `bin/` and installs an **optional** media venv
-under `libexec/`. Add `--without-python@3.12` for a media-free install; every
-non-media route still works.
+This builds and installs the pure-Rust `paradl` binary (symlinked as `parallel-dl`) alongside the `yt-dlp-rs` media worker into `bin/` — zero Python required.
 
-### Option 2: Local install script (macOS / Linux / Windows)
+### Option 3: Local install script (macOS / Linux / Windows)
 
 ```bash
-# macOS / Linux — builds the binary, plus an optional media venv
+# macOS / Linux — builds paradl + yt-dlp-rs (if present)
 ./scripts/install-local.sh
 
-# Media-free install: no Python or uv needed
+# Non-media only: skip yt-dlp-rs
 PARADL_SKIP_MEDIA=1 ./scripts/install-local.sh
 
 # Windows (PowerShell):
@@ -63,15 +77,11 @@ PARADL_SKIP_MEDIA=1 ./scripts/install-local.sh
 #   $env:PARADL_SKIP_MEDIA = "1"; .\scripts\install-local.ps1
 ```
 
-Both scripts install `paradl` and the `parallel-dl` alias into
-`PARADL_BIN_DIR` (default `~/.local/bin`, or `%USERPROFILE%\.local\bin` on
-Windows).
+Both scripts install `paradl` and the `parallel-dl` alias into `PARADL_BIN_DIR` (default `~/.local/bin`, or `%USERPROFILE%\.local\bin` on Windows).
 
-### Option 3: Build from source
+### Option 4: Build from source
 
-Requires the Rust toolchain (1.98+). The distribution build enables the
-`media` feature so the binary can spawn the Python worker for media routes
-(the install scripts above do the same):
+Requires the Rust toolchain (1.98+). The distribution build enables the `media` feature so the binary can invoke the `yt-dlp-rs` worker for media routes:
 
 ```bash
 cd rust
@@ -80,49 +90,32 @@ cargo build --release --bin paradl --features media
 # verify: rust/target/release/paradl doctor   -> "media enabled  yes"
 ```
 
-For a media-free build (no Python anywhere, matching `PARADL_SKIP_MEDIA=1`),
-omit the feature: `cargo build --release --bin paradl`. `paradl doctor` then
-reports `media enabled  no`. The `tui` and `api` features remain opt-in; see
-their sections below.
+For a media-free build, omit `--features media`: `cargo build --release --bin paradl`. `paradl doctor` then reports `media enabled  no`. The `tui` and `api` features remain opt-in.
 
 ### Prerequisites
 
-HTTP(S) downloads use the native Rust engine built into the binary — no Python
-and no external download daemon are needed. [`aria2`](https://aria2.github.io/)
-is only required if you force `--engine aria2` or download torrents/magnets/
-metalinks. [`ffmpeg`](https://ffmpeg.org/) is optional and only used by media
-routes:
+HTTP(S) downloads use the native Rust engine built into the binary — no external download daemon is needed. [`aria2`](https://aria2.github.io/) is only required if you force `--engine aria2` or download torrents/magnets/metalinks. [`ffmpeg`](https://ffmpeg.org/) (and optionally `deno` for JS challenges) is only used by media routes:
 
 - **Windows:** `winget install Gyan.FFmpeg` (add `aria2.aria2` only for the legacy engine / torrents)
 - **macOS:** `brew install ffmpeg` (add `aria2` only for the legacy engine / torrents)
 
-Verify the install (works with **no Python installed or configured**):
+Verify the install:
 
 ```bash
 paradl --version
 paradl doctor
 ```
 
-### Optional: enable media routes (YouTube, audio extraction)
+### Media routes (`yt-dlp-rs`)
 
-Media extraction is the one remaining Python component. It is a one-shot worker
-invoked as `python -m paradl_media`, installed into its own venv so it never
-pollutes system Python. Run the install scripts above (which create this venv),
-or set it up manually:
+Media extraction uses the pure-Rust [`yt-dlp-rs`](https://github.com/tawsifx/yt-dlp-rs) worker binary invoked as `yt-dlp-rs --paradl-worker` over the versioned `paradl-media/1` protocol. It is auto-discovered next to `paradl`, on `PATH`, or via `PARADL_MEDIA_WORKER`:
 
 ```bash
-python3.12 -m venv ~/.local/share/paradl/media-venv
-VENV=~/.local/share/paradl/media-venv
-"$VENV/bin/python" -m pip install -U pip
-"$VENV/bin/python" -m pip install "yt-dlp[default]" mutagen
-# From a source checkout, also install the retained media package:
-"$VENV/bin/python" -m pip install ./media
-export PARADL_MEDIA_PY="$VENV/bin/python"   # persist this in your shell profile
+export PARADL_MEDIA_WORKER=/path/to/yt-dlp-rs
+paradl doctor
 ```
 
-`paradl doctor` reports the media package, protocol, and `yt-dlp` versions.
-Without `PARADL_MEDIA_PY`, media routes report the dependency as missing while
-all other routes keep working.
+If `yt-dlp-rs` is absent, media routes fail closed with exit code `4` while all non-media routes keep working.
 
 ---
 
@@ -299,26 +292,19 @@ Brew, or other non-media routes.
 |----------------------|-------------|---------|
 | `PARADL_HOME` | Config & data directory | `~/.config/paradl` (macOS/Linux) <br> `%LOCALAPPDATA%\paradl` (Windows) |
 | `PARADL_GITHUB_ARCHIVE_MIRROR` | Range-capable mirror prefix for GitHub `/archive/` URLs (empty disables acceleration) | `https://gh-proxy.com/` |
-| `PARADL_MEDIA_PY` | Interpreter for the **optional** media worker venv; only consulted on media routes | auto-discovered from the install's `libexec/` venv |
+| `PARADL_MEDIA_WORKER` | Path to the pure-Rust `yt-dlp-rs` media worker binary | auto-discovered next to `paradl`, on `PATH`, or `~/.local/bin/yt-dlp-rs` |
 
 ---
 
 ## Contributor setup
 
-The framework is a Cargo workspace under `rust/`. No Python is required for the
-Rust build or tests:
+The framework is a pure-Rust Cargo workspace under `rust/`:
 
 ```bash
 cd rust
 cargo build --all
 cargo test --all
 cargo clippy --all -- -D warnings
-```
-
-Media worker tests live in the retained `media/` package:
-
-```bash
-PYTHONPATH=media .venv/bin/python -m pytest media/tests -q
 ```
 
 ---
@@ -331,7 +317,7 @@ scripts and no `parallel-dl.py` shim:
 - `paradl` — primary command
 - `parallel-dl` — full-name alias (symlink to the same binary)
 
-`paradl --version` prints `parallel-dl (paradl) v1.0.0` for either name.
+`paradl --version` prints `parallel-dl (paradl) v1.1.0` for either name.
 
 ---
 

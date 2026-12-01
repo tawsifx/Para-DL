@@ -3,7 +3,7 @@ require "json"
 class ParallelDl < Formula
   desc "High-Performance Multi-Channel Download Accelerator with Anti-Throttle Watchdog"
   homepage "https://github.com/tawsifx/Para-DL"
-  url "https://github.com/tawsifx/Para-DL/archive/refs/tags/v1.0.0.tar.gz"
+  url "https://github.com/tawsifx/Para-DL/archive/refs/tags/v1.1.0.tar.gz"
   license "MIT"
   head "https://github.com/tawsifx/Para-DL.git", branch: "main"
 

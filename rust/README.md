@@ -1,13 +1,14 @@
 # paraDL Rust framework
 
-A Cargo workspace of public, semver-`1.0.0` Rust crates, a thin native
-`paradl` binary, and an **optional** Python media worker. All non-media paths
-are pure Rust: `paradl --version`, `paradl doctor`, downloads, history, queue,
-throttle diagnostics, hashing and extraction need **no Python interpreter**.
+A Cargo workspace of pure-Rust crates (`1.1.0`) and a thin native `paradl`
+binary. All paths — including downloads, history, queue, throttle diagnostics,
+hashing, extraction, and media routing — are pure Rust with **zero Python
+dependency**.
 
-Media extraction is the one exception: `media/` is a standalone Python package
-invoked as `python -m paradl_media` over the versioned `paradl-media/1`
-JSON-lines protocol. It is never linked into the binary (no PyO3, no sidecar).
+Media extraction is delegated to the pure-Rust
+[`yt-dlp-rs`](https://github.com/tawsifx/yt-dlp-rs) worker binary invoked as
+`yt-dlp-rs --paradl-worker` over the versioned `paradl-media/1` JSON-lines
+protocol.
 
 ## Quickstart: CLI
 
@@ -15,7 +16,7 @@ JSON-lines protocol. It is never linked into the binary (no PyO3, no sidecar).
 cd rust
 cargo build --release -p paradl      # -> rust/target/release/paradl
 
-./target/release/paradl --version    # parallel-dl (paradl) v1.0.0
+./target/release/paradl --version    # parallel-dl (paradl) v1.1.0
 ./target/release/paradl --help
 ./target/release/paradl doctor       # deterministic, Python-free diagnostics
 ./target/release/paradl doctor --json
@@ -84,34 +85,24 @@ cargo run -p paradl-ui --example tui_preview --features paradl-ui/tui
 ## Optional media setup
 
 Media routes are off by default. To enable them, build the binary with the
-`media` feature and install the worker into a dedicated venv, then point
-`PARADL_MEDIA_PY` at that venv's Python:
+`media` feature and place the pure-Rust `yt-dlp-rs` worker binary alongside
+`paradl`, on `PATH`, or at `PARADL_MEDIA_WORKER`:
 
 ```sh
 # 1. Build with media support
 cd rust && cargo build --release -p paradl --features media && cd ..
 
-# 2. Create a media-only venv and install the worker + its dependencies
-uv venv --python 3.12 .venv-media
-uv pip install --python .venv-media/bin/python "yt-dlp[default]>=2026.6.9" "mutagen>=1.47"
-uv pip install --python .venv-media/bin/python -e ./media
-# optional JS-challenge support:
-uv pip install --python .venv-media/bin/python yt-dlp-ejs
-
-# 3. Tell the native binary which Python to spawn for media routes
-export PARADL_MEDIA_PY="$PWD/.venv-media/bin/python"
+# 2. Point PARADL_MEDIA_WORKER at yt-dlp-rs (optional if beside paradl or on PATH)
+export PARADL_MEDIA_WORKER="/path/to/yt-dlp-rs"
 ```
 
-`PARADL_MEDIA_PY` is the only bridge: the binary spawns
-`$PARADL_MEDIA_PY -m paradl_media` per media operation. If it is unset or the
-worker is missing/incompatible, media routes fail closed with exit `4` and a
-clear diagnostic; non-media routes keep working. Handshake rules for
-`paradl-media/1` (N, N±1, unknown major, missing version) are covered by the
-boundary lane and protocol contract tests.
+`yt-dlp-rs --paradl-worker` is spawned per media operation over
+`paradl-media/1`. If the worker is missing or incompatible, media routes fail
+closed with exit `4` and a clear diagnostic; non-media routes keep working.
 
 The install scripts (`scripts/install-local.sh` / `.ps1`) and the Homebrew
-Formula automate exactly this layout (native binary in `bin/`, media venv in
-`libexec/`). `PARADL_SKIP_MEDIA=1` performs a non-media-only install.
+Formula automate this layout (`paradl`, `parallel-dl`, and `yt-dlp-rs` in
+`bin/`). `PARADL_SKIP_MEDIA=1` performs a non-media-only install.
 
 ## Workspace layout
 

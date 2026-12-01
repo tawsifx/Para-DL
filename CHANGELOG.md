@@ -7,25 +7,37 @@ semantic-versioning policy (framework charter §6). The media protocol version
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-02
+
+Pure-Rust media worker cutover, `pip`/`brew` parallel install engines, and
+automated cross-platform GitHub Releases.
+
 ### Added
 
+- **Pure-Rust `yt-dlp-rs` media worker** (`rust/crates/paradl-media`): replaced
+  the Python `paradl_media` dependency with `yt-dlp-rs --paradl-worker` over
+  `paradl-media/1`, eliminating the last Python runtime requirement.
 - **Package install engines** (`rust/crates/paradl-package`): `paradl pip
   install|upgrade` and `paradl brew install|upgrade|update` now resolve artifacts
   through the existing site engines, prefetch wheels/bottles (and transitive
   dependencies) with 16 parallel channels, verify SHA-256 digests, and invoke
   the real installer offline (`uv pip install --no-index --find-links …` or
-  `NONINTERACTIVE=1 brew install`). Process, HTTP and download boundaries are
-  injectable so the pipeline is testable without side effects.
+  `NONINTERACTIVE=1 brew install`).
+- **GitHub Releases workflow** (`.github/workflows/release.yml`): builds
+  pre-compiled binaries for macOS (ARM64 & x86_64), Windows (x86_64), and
+  Linux (x86_64) with `SHA256SUMS.txt`.
 
 ### Fixed
 
 - `pip`/`brew` handlers no longer report `success` without doing any work; they
-  return real exit codes and actionable errors (exit 4 for a missing installer).
+  return real exit codes and actionable errors (exit 4 for a missing installer),
+  with live progress and watchdog telemetry.
 - Extension-less direct-download URLs (for example APK endpoints) are classified
   with an HTTP probe and downloaded directly instead of being routed to the media
   worker; stream delegates with `claims=false` now fall back to a direct download.
 - Transfers use the probe-resolved URL, so redirect-based download endpoints no
   longer fail with HTTP 403.
+- Fixed Windows path/guard handling in the native engine.
 
 ## [1.0.0] - 2026-11-21
 
@@ -103,4 +115,5 @@ only the optional media subsystem remains Python.
 - `PYTHONPATH=media .venv/bin/python -m pytest media/tests -q` passes.
 - Both benchmark harnesses exit `0` with retired null+reason results.
 
-[1.0.0]: https://github.com/tawsifx/parallel-dl/releases/tag/v1.0.0
+[1.1.0]: https://github.com/tawsifx/Para-DL/releases/tag/v1.1.0
+[1.0.0]: https://github.com/tawsifx/Para-DL/releases/tag/v1.0.0
