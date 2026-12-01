@@ -1390,6 +1390,7 @@ dependencies = [
  "paradl-core",
  "paradl-engine",
  "paradl-events",
+ "paradl-gui",
  "paradl-media",
  "paradl-net",
  "paradl-package",
@@ -1458,6 +1459,23 @@ dependencies = [
  "regex",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "paradl-gui"
+version = "1.1.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "futures",
+ "paradl-api",
+ "paradl-core",
+ "paradl-events",
+ "paradl-net",
+ "paradl-store",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]

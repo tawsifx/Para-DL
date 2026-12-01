@@ -221,6 +221,17 @@ pub struct ServerCommand {
     pub reload: bool,
 }
 
+/// Typed payload for `gui`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuiCommand {
+    /// Bind host.
+    pub host: String,
+    /// Bind port (`0` for ephemeral).
+    pub port: i64,
+    /// Open in system browser instead of app-mode window.
+    pub web: bool,
+}
+
 /// Typed payload for `pip`/`pypi`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PipCommand {
@@ -287,6 +298,8 @@ pub enum Command {
     Resume(ResumeCommand),
     /// `server` subcommand.
     Server(ServerCommand),
+    /// `gui` subcommand.
+    Gui(GuiCommand),
     /// `tui` subcommand.
     Tui,
     /// `throttle` subcommand.
@@ -504,6 +517,11 @@ impl Command {
                 host: cli.host.clone(),
                 port: cli.port,
                 reload: cli.reload,
+            })),
+            "gui" => Ok(Self::Gui(GuiCommand {
+                host: cli.host.clone(),
+                port: if rest.iter().any(|a| a == "--port") { cli.port } else { 0 },
+                web: rest.iter().any(|a| a == "--web"),
             })),
             "tui" => Ok(Self::Tui),
             "throttle" => Ok(Self::Throttle(ThrottleCommand {

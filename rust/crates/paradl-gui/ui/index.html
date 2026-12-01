@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>paraDL — Download Manager</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="toolbar" role="toolbar" aria-label="Download actions">
+      <div class="toolbar-brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect width="24" height="24" rx="4" fill="#15181E"/>
+          <rect x="4" y="13" width="3" height="7" fill="#10B981"/>
+          <rect x="9" y="8" width="3" height="12" fill="#10B981"/>
+          <rect x="14" y="5" width="3" height="15" fill="#10B981"/>
+          <rect x="19" y="10" width="2" height="10" fill="#F59E0B"/>
+        </svg>
+        <span class="app-title">paraDL</span>
+      </div>
+
+      <form id="add-form" class="add-bar">
+        <input
+          id="target-input"
+          type="text"
+          placeholder="Paste URL, hf:repo, ipsw:device, pip:pkg, brew:formula, or media link…"
+          aria-label="Download target"
+          autocomplete="off"
+          required
+        />
+        <label class="conn-label" for="conn-select">Ch</label>
+        <select id="conn-select" aria-label="Parallel connections">
+          <option value="16" selected>16</option>
+          <option value="8">8</option>
+          <option value="4">4</option>
+          <option value="1">1</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Download</button>
+      </form>
+
+      <div class="toolbar-actions">
+        <button type="button" id="btn-resume" class="btn" disabled>Resume</button>
+        <button type="button" id="btn-pause" class="btn" disabled>Pause</button>
+        <button type="button" id="btn-open" class="btn" disabled>Open Folder</button>
+        <button type="button" id="btn-delete" class="btn btn-danger" disabled>Delete</button>
+        <button type="button" id="btn-clear" class="btn">Clear Finished</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="Categories">
+        <div class="sidebar-group">
+          <div class="sidebar-heading">Queue</div>
+          <button type="button" class="nav-item active" data-filter="all">
+            <span>All Downloads</span>
+            <span class="count" id="cnt-all">0</span>
+          </button>
+          <button type="button" class="nav-item" data-filter="active">
+            <span>Active</span>
+            <span class="count" id="cnt-active">0</span>
+          </button>
+          <button type="button" class="nav-item" data-filter="paused">
+            <span>Paused</span>
+            <span class="count" id="cnt-paused">0</span>
+          </button>
+          <button type="button" class="nav-item" data-filter="completed">
+            <span>Finished</span>
+            <span class="count" id="cnt-completed">0</span>
+          </button>
+          <button type="button" class="nav-item" data-filter="failed">
+            <span>Failed</span>
+            <span class="count" id="cnt-failed">0</span>
+          </button>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-heading">Categories</div>
+          <button type="button" class="nav-item" data-filter="cat:compressed"><span>Compressed</span></button>
+          <button type="button" class="nav-item" data-filter="cat:programs"><span>Programs &amp; Packages</span></button>
+          <button type="button" class="nav-item" data-filter="cat:media"><span>Media &amp; Audio</span></button>
+          <button type="button" class="nav-item" data-filter="cat:models"><span>AI Models (HF)</span></button>
+          <button type="button" class="nav-item" data-filter="cat:documents"><span>Documents</span></button>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-heading">Ledger</div>
+          <button type="button" class="nav-item" data-filter="history">
+            <span>SQLite History</span>
+            <span class="count" id="cnt-history">0</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main-pane">
+        <div class="filter-bar">
+          <input id="search-input" type="search" placeholder="Filter transfers by name, URL, or route…" aria-label="Filter transfers" />
+          <span class="conn-indicator" id="sse-status">Connected</span>
+        </div>
+
+        <div class="table-container">
+          <table class="transfer-table">
+            <thead>
+              <tr>
+                <th scope="col">Name / Target</th>
+                <th scope="col">Route</th>
+                <th scope="col" class="num">Size</th>
+                <th scope="col">Progress</th>
+                <th scope="col" class="num">Speed</th>
+                <th scope="col" class="num">ETA</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="transfer-tbody"></tbody>
+          </table>
+
+          <div id="empty-state" class="empty-state">
+            <p class="empty-title">No transfers in this view</p>
+            <p class="empty-sub">Paste any HTTP(S) URL, <code>hf:</code> model, <code>ipsw:</code> firmware, <code>pip:</code>/<code>brew:</code> package, or media link above to start a 16-channel download.</p>
+          </div>
+        </div>
+
+        <section class="inspector" aria-label="Transfer inspector">
+          <div class="inspector-head">
+            <span class="inspector-title" id="insp-title">Select a transfer to inspect 16-channel &amp; watchdog telemetry</span>
+            <span class="inspector-meta" id="insp-meta"></span>
+          </div>
+          <div class="inspector-grid">
+            <div class="channel-strip" id="insp-channels" aria-label="Parallel channel indicators"></div>
+            <div class="inspector-facts">
+              <div><span class="fact-label">Watchdog</span><span class="fact-val" id="insp-wd">—</span></div>
+              <div><span class="fact-label">Cycles</span><span class="fact-val num" id="insp-cycles">0</span></div>
+              <div><span class="fact-label">Output</span><span class="fact-val mono" id="insp-path">—</span></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

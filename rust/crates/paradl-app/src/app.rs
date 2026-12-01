@@ -426,6 +426,7 @@ impl App {
             Command::Pip(command) => self.pip(command, json),
             Command::Brew(command) => self.brew(command, json),
             Command::Server(command) => self.server(command, json),
+            Command::Gui(command) => self.gui(command, json),
             Command::Tui => self.tui(),
             Command::Version => {
                 self.line(paradl_cli::VERSION_TEXT);

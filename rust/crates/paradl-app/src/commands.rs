@@ -12,7 +12,7 @@ use paradl_cli::{
     AuthAction, AuthCommand, BenchCommand, BrewAction as CliBrewAction, BrewCommand, Cli, CleanCommand, ConfigAction,
     ConfigCommand, ExitCode, ExtractCommand, HashCommand, InfoCommand, InstallCommand,
     NetprobeCommand, PipAction as CliPipAction, PipCommand, ProfilesAction, ProfilesCommand, QueueAction, QueueCommand,
-    ResumeCommand, ServerCommand,
+    ResumeCommand, ServerCommand, GuiCommand,
 };
 use paradl_core::{Error, PDLConfig};
 use paradl_events::{
@@ -803,6 +803,21 @@ impl App {
         }
         self.publish(json, Event::ApiServerStarted(started));
         ExitCode::Ok
+    }
+
+    pub(super) fn gui(&mut self, command: &GuiCommand, json: bool) -> ExitCode {
+        if self.offline {
+            return ExitCode::Ok;
+        }
+        let opts = paradl_gui::GuiOptions {
+            host: command.host.clone(),
+            port: u16::try_from(command.port).unwrap_or(0),
+            web: command.web,
+        };
+        match paradl_gui::run_gui(opts) {
+            Ok(()) => ExitCode::Ok,
+            Err(error) => self.fail(json, &error),
+        }
     }
 
     pub(super) fn tui(&mut self) -> ExitCode {

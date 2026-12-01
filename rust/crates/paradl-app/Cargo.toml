@@ -37,6 +37,7 @@ paradl-platform = { path = "../paradl-platform" }
 paradl-events = { path = "../paradl-events" }
 paradl-resilience = { path = "../paradl-resilience" }
 paradl-ui = { path = "../paradl-ui" }
+paradl-gui = { path = "../paradl-gui" }
 paradl-media = { path = "../paradl-media", optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

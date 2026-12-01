@@ -1,0 +1,28 @@
+[package]
+name = "paradl-gui"
+description = "Desktop GUI and local web dashboard for paraDL (MisterDownloadManager-inspired Operate UI)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[features]
+default = []
+
+[dependencies]
+paradl-api = { path = "../paradl-api", features = ["api"] }
+paradl-core = { path = "../paradl-core" }
+paradl-events = { path = "../paradl-events" }
+paradl-net = { path = "../paradl-net" }
+paradl-store = { path = "../paradl-store" }
+axum = { workspace = true }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+async-trait = { workspace = true }
+futures = { workspace = true }
+
+[[bin]]
+name = "paradl-gui"
+path = "src/main.rs"

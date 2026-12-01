@@ -39,7 +39,7 @@ pub mod throttle;
 
 pub use dispatch::{
     AuthAction, AuthCommand, BenchCommand, BrewAction, BrewCommand, CLI_ENV_VARS, CleanCommand, Command,
-    ConfigAction, ConfigCommand, Dispatch, ExtractCommand, HashCommand, HistoryCommand,
+    ConfigAction, ConfigCommand, Dispatch, ExtractCommand, GuiCommand, HashCommand, HistoryCommand,
     InstallCommand, InfoCommand, NetprobeCommand, NoopDispatch, PipAction, PipCommand,
     ProfilesAction, ProfilesCommand, QueueAction, QueueCommand, ResumeCommand, ServerCommand,
     SUBCOMMANDS, ThrottleCommand, USAGE_AUTH_UNKNOWN, USAGE_BENCH, USAGE_BREW, USAGE_BREW_CMD,
