@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>paraDL (parallel-dl) — 16-Channel Pure-Rust Download Accelerator</title>
+  <meta name="description" content="Fast, 16-channel CLI download accelerator in pure Rust. Bypass ISP throttling with an adaptive p90 watchdog, SHA-256 verification, and native pip, brew, GitHub, Hugging Face, and yt-dlp-rs routes." />
+  <meta property="og:title" content="paraDL — 16-Channel Pure-Rust Download Accelerator" />
+  <meta property="og:description" content="Saturate your connection with 16 parallel streams, in-process anti-throttle recovery, and cryptographic SHA-256 verification on macOS, Windows, and Linux." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://paradl.paradl.workers.dev/" />
+  <link rel="canonical" href="https://paradl.paradl.workers.dev/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315171C'/%3E%3Crect x='6' y='16' width='4' height='10' fill='%2310B981'/%3E%3Crect x='12' y='10' width='4' height='16' fill='%2310B981'/%3E%3Crect x='18' y='6' width='4' height='20' fill='%2310B981'/%3E%3Crect x='24' y='12' width='4' height='14' fill='%23F59E0B'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand" aria-label="paraDL home">
+        <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect width="24" height="24" rx="4" fill="#15171C"/>
+          <rect x="4" y="13" width="3" height="7" fill="#10B981"/>
+          <rect x="9" y="8" width="3" height="12" fill="#10B981"/>
+          <rect x="14" y="5" width="3" height="15" fill="#10B981"/>
+          <rect x="19" y="10" width="2" height="10" fill="#F59E0B"/>
+        </svg>
+        <span class="brand-name">paraDL</span>
+        <span class="brand-alias">parallel-dl</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#downloads">Downloads</a>
+        <a href="#routes">Routes</a>
+        <a href="#architecture">Architecture</a>
+        <a href="https://github.com/tawsifx/Para-DL" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="header-meta">
+        <a href="#downloads" class="version-pill">v1.1.0</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1>Saturate the pipe.<br />Lock the checksum.</h1>
+          <p class="lead">
+            <code>paraDL</code> (invoked as <code>paradl</code> or <code>parallel-dl</code>) is a single pure-Rust binary that splits HTTP(S) transfers across 16 parallel range channels, recycles throttled sockets in-process with an adaptive p90 watchdog, and verifies SHA-256 digests before touching disk.
+          </p>
+
+          <div class="install-panel" aria-label="Quick install">
+            <div class="install-tabs" role="tablist" aria-label="Installation method">
+              <button type="button" role="tab" aria-selected="true" class="tab-btn active" data-install="brew">Homebrew</button>
+              <button type="button" role="tab" aria-selected="false" class="tab-btn" data-install="self">paradl install</button>
+              <button type="button" role="tab" aria-selected="false" class="tab-btn" data-install="win">Windows</button>
+              <button type="button" role="tab" aria-selected="false" class="tab-btn" data-install="cargo">Cargo</button>
+            </div>
+            <div class="cmd-box">
+              <code id="install-cmd">brew tap tawsifx/tap && brew install parallel-dl</code>
+              <button type="button" id="copy-install" class="copy-btn" aria-label="Copy install command">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-actions">
+            <a href="#downloads" class="btn-primary">
+              <span>Download v1.1.0</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </a>
+            <a href="/releases/v1.1.0/SHA256SUMS.txt" class="btn-secondary">SHA256SUMS.txt</a>
+            <span class="meta-note">MIT · Rust 1.98+ · Zero Python</span>
+          </div>
+        </div>
+
+        <aside class="rack-bay" aria-label="16-Channel Patchbay Meter Bridge">
+          <div class="rack-header">
+            <div class="rack-title">
+              <span class="status-led" id="rack-led" aria-hidden="true"></span>
+              <span>PARADL-ENGINE // 16-CH PATCHBAY</span>
+            </div>
+            <span class="rack-status" id="watchdog-state">WATCHDOG: LOCKED</span>
+          </div>
+
+          <div class="meter-bridge" id="meter-bridge" aria-hidden="true"></div>
+
+          <div class="rack-telemetry">
+            <div class="telemetry-cell">
+              <span class="telemetry-label">CHANNELS</span>
+              <span class="telemetry-val" id="tel-channels">16 / 16</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="telemetry-label">AGGREGATE</span>
+              <span class="telemetry-val" id="tel-speed">94.2 MB/s</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="telemetry-label">CYCLES</span>
+              <span class="telemetry-val" id="tel-cycles">0</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="telemetry-label">CHECKSUM</span>
+              <span class="telemetry-val telemetry-ok">SHA-256 READY</span>
+            </div>
+          </div>
+
+          <div class="rack-controls">
+            <button type="button" id="throttle-btn" class="rack-btn">Simulate ISP Throttle</button>
+            <span class="rack-caption">Interactive simulation of in-process p90 socket cycling</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="downloads" class="section downloads-section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Release Packages — v1.1.0</h2>
+          <p class="section-sub">Pre-built native binaries hosted directly on Cloudflare Pages and mirrored on <a href="https://github.com/tawsifx/Para-DL/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer">GitHub Releases</a>. Every archive includes both <code>paradl</code> and <code>parallel-dl</code>.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="release-table">
+            <thead>
+              <tr>
+                <th scope="col">Platform</th>
+                <th scope="col">Architecture</th>
+                <th scope="col">Archive</th>
+                <th scope="col">Size</th>
+                <th scope="col" class="col-action">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-platform="macos-arm64">
+                <td><strong>macOS</strong></td>
+                <td>Apple Silicon (ARM64)</td>
+                <td><code>paradl-v1.1.0-macos-arm64.tar.gz</code></td>
+                <td class="num">4.06 MiB</td>
+                <td class="col-action"><a class="dl-link" href="/releases/v1.1.0/paradl-v1.1.0-macos-arm64.tar.gz" download>Download .tar.gz</a></td>
+              </tr>
+              <tr data-platform="macos-x86_64">
+                <td><strong>macOS</strong></td>
+                <td>Intel (x86_64)</td>
+                <td><code>paradl-v1.1.0-macos-x86_64.tar.gz</code></td>
+                <td class="num">4.31 MiB</td>
+                <td class="col-action"><a class="dl-link" href="/releases/v1.1.0/paradl-v1.1.0-macos-x86_64.tar.gz" download>Download .tar.gz</a></td>
+              </tr>
+              <tr data-platform="windows-x86_64">
+                <td><strong>Windows 10/11</strong></td>
+                <td>x64 (MSVC)</td>
+                <td><code>paradl-v1.1.0-windows-x86_64.zip</code></td>
+                <td class="num">8.51 MiB</td>
+                <td class="col-action"><a class="dl-link" href="/releases/v1.1.0/paradl-v1.1.0-windows-x86_64.zip" download>Download .zip</a></td>
+              </tr>
+              <tr data-platform="linux-x86_64">
+                <td><strong>Linux</strong></td>
+                <td>x86_64 (GNU)</td>
+                <td><code>paradl-v1.1.0-linux-x86_64.tar.gz</code></td>
+                <td class="num">4.54 MiB</td>
+                <td class="col-action"><a class="dl-link" href="/releases/v1.1.0/paradl-v1.1.0-linux-x86_64.tar.gz" download>Download .tar.gz</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="verify-strip">
+          <div class="verify-head">
+            <strong>Verify Checksum Integrity</strong>
+            <a href="/releases/v1.1.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">Open SHA256SUMS.txt</a>
+          </div>
+          <pre class="verify-code"><code>curl -sSLO https://paradl.paradl.workers.dev/releases/v1.1.0/SHA256SUMS.txt && shasum -a 256 -c SHA256SUMS.txt --ignore-missing</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="routes" class="section routes-section">
+      <div class="container">
+        <div class="section-head">
+          <h2>One Binary, Eight Native Routes</h2>
+          <p class="section-sub">Select a route to inspect the exact CLI invocation and what runs under the hood.</p>
+        </div>
+
+        <div class="route-patchbay">
+          <div class="route-list" role="tablist" aria-label="paraDL routes">
+            <button type="button" role="tab" aria-selected="true" class="route-tab active" data-route="http">HTTP(S) 16-Channel</button>
+            <button type="button" role="tab" aria-selected="false" class="route-tab" data-route="pip">Python Wheels (pip)</button>
+            <button type="button" role="tab" aria-selected="false" class="route-tab" data-route="brew">Homebrew Bottles</button>
+            <button type="button" role="tab" aria-selected="false" class="route-tab" data-route="github">GitHub Releases</button>
+            <button type="button" role="tab" aria-selected="false" class="route-tab" data-route="hf">Hugging Face Models</button>
+            <button type="button" role="tab" aria-selected="false" class="route-tab" data-route="ipsw">Apple IPSW Firmware</button>
+            <button type="button" role="tab" aria-selected="false" class="route-tab" data-route="media">Media (yt-dlp-rs)</button>
+            <button type="button" role="tab" aria-selected="false" class="route-tab" data-route="diag">Doctor &amp; Netprobe</button>
+          </div>
+
+          <div class="route-detail" id="route-detail">
+            <div class="route-detail-top">
+              <span class="route-crate" id="route-crate">paradl-engine · paradl-watchdog</span>
+              <button type="button" id="copy-route" class="copy-btn copy-btn-dark">Copy Command</button>
+            </div>
+            <pre class="route-cmd"><code id="route-cmd-text">paradl "https://releases.ubuntu.com/24.04/ubuntu-24.04.1-desktop-amd64.iso" -c 16 -o ./downloads</code></pre>
+            <p class="route-desc" id="route-desc">Splits range-capable HTTP(S) transfers into up to 16 concurrent streams, monitors throughput against a rolling p90 baseline, and recycles stalled sockets in-process without restarting the transfer.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section arch-section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built for Signal Integrity</h2>
+          <p class="section-sub">A modular Rust workspace designed to stay fast, deterministic, and verifiable.</p>
+        </div>
+
+        <dl class="spec-grid">
+          <div class="spec-item">
+            <dt>Pure-Rust Execution</dt>
+            <dd>Zero Python or Node.js runtime anywhere. Media routes talk to the pure-Rust <code>yt-dlp-rs</code> worker over the versioned <code>paradl-media/1</code> JSON-lines protocol.</dd>
+          </div>
+          <div class="spec-item">
+            <dt>In-Process Anti-Throttle Watchdog</dt>
+            <dd>Detects ISP shaping via rolling p90 speed telemetry and recycles throttled connections inside <code>paradl-engine</code>. Gracefully holds single-stream telemetry on no-Range servers.</dd>
+          </div>
+          <div class="spec-item">
+            <dt>Offline Package Prefetching</dt>
+            <dd><code>paradl pip</code> and <code>paradl brew</code> resolve transitive dependencies, prefetch verified wheels or bottles across 16 channels, and invoke <code>uv</code> or <code>brew</code> offline.</dd>
+          </div>
+          <div class="spec-item">
+            <dt>SQLite History &amp; Diagnostics</dt>
+            <dd>Every transfer is logged to a WAL-mode SQLite ledger (<code>paradl history</code>, <code>paradl resume --from-history</code>) alongside deterministic environment checks in <code>paradl doctor</code>.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <strong>paraDL v1.1.0</strong>
+        <span>MIT License · Built with Rust 1.98+</span>
+      </div>
+      <div class="footer-links">
+        <a href="/releases/v1.1.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
+        <a href="https://github.com/tawsifx/Para-DL/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer">Release Notes</a>
+        <a href="https://github.com/tawsifx/Para-DL" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -8,6 +8,8 @@
 [![Architecture: x64 & ARM64](https://img.shields.io/badge/arch-x64%20%7C%20ARM64-blue.svg)]()
 
 > **Fast, 16-channel CLI download accelerator in pure Rust** — bypasses ISP throttling with an adaptive anti-throttle watchdog, SHA-256 checksum verification, and native support for GitHub Releases, Hugging Face models, Homebrew, pip, Apple IPSW, and media extraction on macOS, Windows, and Linux.
+>
+> **Website & Direct Downloads:** [paradl.paradl.workers.dev](https://paradl.paradl.workers.dev)
 
 `parallel-dl` (invokable as `paradl` or `parallel-dl`) is a **single native Rust binary** with **zero Python dependency**. It saturates your connection by splitting HTTP(S) downloads across up to 16 concurrent range channels, then automatically resets throttled flows with an adaptive p90 watchdog. Every file is verified with SHA-256 checksums before it lands on disk.
 
@@ -37,9 +39,9 @@
 
 `paradl` and `parallel-dl` are **the same native Rust binary** — no Python runtime, Node.js, or external daemon is required.
 
-### Option 1: Pre-built GitHub Release (macOS / Windows / Linux)
+### Option 1: Pre-built Release Packages (macOS / Windows / Linux)
 
-Download the latest binary archive and `SHA256SUMS.txt` from [**GitHub Releases**](https://github.com/tawsifx/Para-DL/releases/latest):
+Download the latest binary archive and `SHA256SUMS.txt` from the [**paraDL Website**](https://paradl.paradl.workers.dev/#downloads) or [**GitHub Releases**](https://github.com/tawsifx/Para-DL/releases/latest):
 
 | Platform | Architecture | Asset |
 |----------|--------------|-------|

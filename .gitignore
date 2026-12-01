@@ -47,3 +47,11 @@ com.pdl.throttle.sample.plist
 # Local download artifacts / test scratch (never commit)
 downloads/
 test.jpg
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+site/releases/**/*.zip
