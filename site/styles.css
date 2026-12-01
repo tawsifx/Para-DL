@@ -121,6 +121,11 @@ p code, dd code, td code {
   color: var(--ink);
 }
 
+.brand-logo {
+  border-radius: 6px;
+  display: block;
+}
+
 .brand-name {
   font-family: var(--font-display);
   font-weight: 800;

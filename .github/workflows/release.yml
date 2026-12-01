@@ -128,11 +128,11 @@ jobs:
           $stage = "dist/stage"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
-          Copy-Item "rust/target/${{ matrix.target }}/release/paradl-gui.exe" "$stage/paraDL.exe"
+          Copy-Item "rust/target/${{ matrix.target }}/release/paradl-gui.exe" "$stage/paraDL-GUI.exe"
           Copy-Item "rust/target/${{ matrix.target }}/release/paradl.exe" "$stage/paradl.exe"
           Copy-Item "$stage/paradl.exe" "$stage/parallel-dl.exe"
 
-          Compress-Archive -Path "$stage/paraDL.exe", "$stage/paradl.exe", "$stage/parallel-dl.exe" -DestinationPath "dist/$zipAsset" -Force
+          Compress-Archive -Path "$stage/paraDL-GUI.exe", "$stage/paradl.exe", "$stage/parallel-dl.exe" -DestinationPath "dist/$zipAsset" -Force
 
           $nsi = @"
           !include "MUI2.nsh"
@@ -146,18 +146,18 @@ jobs:
 
           Section "paraDL GUI & CLI"
             SetOutPath "`$INSTDIR"
-            File "$stage\paraDL.exe"
+            File "$stage\paraDL-GUI.exe"
             File "$stage\paradl.exe"
             File "$stage\parallel-dl.exe"
             CreateDirectory "`$SMPROGRAMS\paraDL"
-            CreateShortcut "`$SMPROGRAMS\paraDL\paraDL.lnk" "`$INSTDIR\paraDL.exe"
-            CreateShortcut "`$DESKTOP\paraDL.lnk" "`$INSTDIR\paraDL.exe"
+            CreateShortcut "`$SMPROGRAMS\paraDL\paraDL.lnk" "`$INSTDIR\paraDL-GUI.exe"
+            CreateShortcut "`$DESKTOP\paraDL.lnk" "`$INSTDIR\paraDL-GUI.exe"
             WriteUninstaller "`$INSTDIR\Uninstall.exe"
             nsExec::ExecToLog 'powershell -NoProfile -Command "[Environment]::SetEnvironmentVariable(\"Path\", ([Environment]::GetEnvironmentVariable(\"Path\", \"User\") + \";$INSTDIR\").Trim(\";\"), \"User\")"'
           SectionEnd
 
           Section "Uninstall"
-            Delete "`$INSTDIR\paraDL.exe"
+            Delete "`$INSTDIR\paraDL-GUI.exe"
             Delete "`$INSTDIR\paradl.exe"
             Delete "`$INSTDIR\parallel-dl.exe"
             Delete "`$INSTDIR\Uninstall.exe"

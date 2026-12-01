@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="site/assets/paradl-logo.png" alt="paraDL logo" width="112" />
+</p>
+
 # parallel-dl (`paradl`)
 
 [![GitHub Release](https://img.shields.io/github/v/release/tawsifx/Para-DL?sort=semver)](https://github.com/tawsifx/Para-DL/releases/latest)
