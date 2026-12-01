@@ -1,6 +1,6 @@
 [package]
 name = "paradl-media"
-description = "Rust-side protocol client/router for the Python media worker (no extractor logic)"
+description = "Rust-side protocol client/router for the yt-dlp-rs media worker (no extractor logic)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

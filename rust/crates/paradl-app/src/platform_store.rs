@@ -66,10 +66,12 @@ mod tests {
 
     use super::{PlatformSecretStore, apply_origin_metadata};
 
+    type OriginCallLog = Arc<Mutex<Vec<(PathBuf, Vec<String>)>>>;
+
     /// Recording [`Platform`] used to observe the adapter's exact calls.
     #[derive(Clone, Default)]
     struct SpyPlatform {
-        origin_calls: Arc<Mutex<Vec<(PathBuf, Vec<String>)>>>,
+        origin_calls: OriginCallLog,
         secrets: Arc<Mutex<HashMap<(String, String), String>>>,
     }
 

@@ -4,11 +4,14 @@
 //! byte-exact parallel transfer and checksum verification. Tests substitute a
 //! scripted downloader so no network is touched.
 
+use std::fmt;
 use std::path::Path;
+use std::sync::Arc;
 
 use async_trait::async_trait;
 use paradl_core::{Error, ExitCode};
-use paradl_engine::{DownloadEngine, Hash, NdEngine, NoopProgressSink, Target as EngineTarget};
+use paradl_engine::{DownloadEngine, Hash, NdEngine, NoopProgressSink, ProgressSink, Target as EngineTarget};
+use paradl_watchdog::WatchdogConfig;
 use url::Url;
 
 /// Result of one artifact download.
@@ -37,13 +40,36 @@ pub trait ArtifactDownloader: Send + Sync {
     ) -> Result<DownloadOutcome, Error>;
 }
 
+/// Factory producing a [`ProgressSink`] for one prefetched artifact (`title`, `known_total`).
+pub type ProgressSinkFactory =
+    Arc<dyn Fn(&str, Option<u64>) -> Box<dyn ProgressSink> + Send + Sync>;
+
+/// Factory producing an optional [`WatchdogConfig`] for one prefetched artifact (`host`, `connections`).
+pub type WatchdogConfigFactory =
+    Arc<dyn Fn(&str, u32) -> Option<WatchdogConfig> + Send + Sync>;
+
 /// Production downloader backed by the parallel engine.
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 pub struct EngineArtifactDownloader {
     /// Optional proxy URL.
     pub proxy: Option<String>,
     /// Optional DNS-over-HTTPS endpoint.
     pub doh_endpoint: Option<String>,
+    /// Optional progress sink factory; defaults to [`NoopProgressSink`].
+    pub sink_factory: Option<ProgressSinkFactory>,
+    /// Optional watchdog config factory; defaults to `None` (watchdog off).
+    pub watchdog_factory: Option<WatchdogConfigFactory>,
+}
+
+impl fmt::Debug for EngineArtifactDownloader {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("EngineArtifactDownloader")
+            .field("proxy", &self.proxy)
+            .field("doh_endpoint", &self.doh_endpoint)
+            .field("sink_factory", &self.sink_factory.is_some())
+            .field("watchdog_factory", &self.watchdog_factory.is_some())
+            .finish()
+    }
 }
 
 #[async_trait]
@@ -63,6 +89,11 @@ impl ArtifactDownloader for EngineArtifactDownloader {
             })?),
             None => None,
         };
+        let host = parsed.host_str().unwrap_or_default().to_owned();
+        let watchdog = self
+            .watchdog_factory
+            .as_ref()
+            .and_then(|factory| factory(&host, connections));
         let target = EngineTarget {
             url: parsed,
             dest: dest.to_path_buf(),
@@ -70,11 +101,16 @@ impl ArtifactDownloader for EngineArtifactDownloader {
             checksum,
             proxy: self.proxy.clone(),
             doh_endpoint: self.doh_endpoint.clone(),
+            watchdog,
             ..EngineTarget::default()
         };
         let engine = NdEngine::default();
         let plan = engine.plan(&target).await?;
-        let result = engine.download(plan, &mut NoopProgressSink).await?;
+        let mut sink: Box<dyn ProgressSink> = match &self.sink_factory {
+            Some(factory) => factory(&plan.file_name, plan.size),
+            None => Box::new(NoopProgressSink),
+        };
+        let result = engine.download(plan, sink.as_mut()).await?;
         Ok(DownloadOutcome {
             success: result.success,
             bytes: result.bytes_downloaded,

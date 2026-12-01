@@ -1,6 +1,6 @@
 //! Runnable walkthrough of the `paradl-media/1` client using a stub worker.
 //!
-//! No Python or yt-dlp is needed: `sh -c` reads the single request line and
+//! No `yt-dlp-rs` binary is needed: `sh -c` reads the single request line and
 //! emits canned `progress` and `result` frames, exactly like the real worker.
 
 use std::path::PathBuf;

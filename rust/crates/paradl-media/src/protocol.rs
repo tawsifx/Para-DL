@@ -73,7 +73,7 @@ pub fn error_kind_to_error(kind: &str, message: impl Into<String>) -> Error {
     Error::from_media_kind(kind, message)
 }
 
-/// Structured error kind emitted by the Python worker.
+/// Structured error kind emitted by the media worker.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ErrorKind {
     /// Metadata extraction failed.
@@ -229,7 +229,7 @@ impl ProtocolRequest {
 /// [`PROTOCOL_ID`].
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorkerVersions {
-    /// Version of the `paradl_media` package.
+    /// Version of the media worker.
     pub worker_version: String,
     /// Installed yt-dlp version.
     pub yt_dlp_version: String,

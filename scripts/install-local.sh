@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# paraDL local installation script (native binary + OPTIONAL Python media worker)
+# paraDL local installation script (pure-Rust native binary + yt-dlp-rs worker)
 # ==============================================================================
-# Builds the Rust reference binary and points `paradl` / `parallel-dl` at that
-# single native binary. Python is NOT required for non-media paths. The optional
-# media worker is pip-installed into a binary-managed venv (never frozen) and is
-# discovered via PARADL_MEDIA_PY; it is invoked as `python -m paradl_media`.
+# Builds the Rust `paradl` binary (with `media` routes enabled), symlinks
+# `parallel-dl -> paradl`, and installs the pure-Rust `yt-dlp-rs` media worker
+# alongside it in BIN_DIR (zero Python dependency).
 #
 # Usage:
 #   ./scripts/install-local.sh
-#   PARADL_SKIP_MEDIA=1 ./scripts/install-local.sh   # non-media only; no Python/uv
+#   PARADL_SKIP_MEDIA=1 ./scripts/install-local.sh   # non-media only; skip yt-dlp-rs
 # Environment overrides:
-#   PARADL_BIN_DIR     installation directory for the binary (default ~/.local/bin)
-#   PARADL_MEDIA_VENV  media venv location (default <workspace>/.venv-media)
-#   PARADL_SKIP_MEDIA  set to 1 to skip the media venv entirely
+#   PARADL_BIN_DIR       installation directory (default ~/.local/bin)
+#   PARADL_YTDLP_RS_SRC  path to yt-dlp-rs Cargo crate (default /Users/tawsifx/yt-dlp-rs/rust/app if present)
+#   PARADL_SKIP_MEDIA    set to 1 to skip building/installing yt-dlp-rs
 # ==============================================================================
 
 set -euo pipefail
@@ -22,34 +21,25 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKSPACE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 RUST_DIR="${WORKSPACE_DIR}/rust"
 BIN_DIR="${PARADL_BIN_DIR:-${HOME}/.local/bin}"
-MEDIA_VENV="${PARADL_MEDIA_VENV:-${WORKSPACE_DIR}/.venv-media}"
-MEDIA_PYTHON="${MEDIA_VENV}/bin/python"
 SKIP_MEDIA="${PARADL_SKIP_MEDIA:-0}"
+
+DEFAULT_YTDLP_RS_SRC="/Users/tawsifx/yt-dlp-rs/rust/app"
+if [[ -n "${PARADL_YTDLP_RS_SRC:-}" ]]; then
+    YTDLP_RS_SRC="${PARADL_YTDLP_RS_SRC}"
+elif [[ -f "${DEFAULT_YTDLP_RS_SRC}/Cargo.toml" ]]; then
+    YTDLP_RS_SRC="${DEFAULT_YTDLP_RS_SRC}"
+else
+    YTDLP_RS_SRC=""
+fi
 
 echo "==> Installing paraDL from workspace: ${WORKSPACE_DIR}"
 
-# The native binary only needs cargo. uv is needed ONLY for the media venv.
 command -v cargo >/dev/null 2>&1 || { echo "Error: 'cargo' was not found in PATH." >&2; exit 1; }
-if [[ "${SKIP_MEDIA}" != "1" ]]; then
-    command -v uv >/dev/null 2>&1 || { echo "Error: 'uv' was not found in PATH (needed for the media venv; set PARADL_SKIP_MEDIA=1 for a non-media install)." >&2; exit 1; }
-fi
-
-# PyO3 0.27 rejects Python 3.15; pin 3.12 for any legacy member cargo touches.
-if [[ -z "${PYO3_PYTHON:-}" ]]; then
-    if command -v uv >/dev/null 2>&1 && UV_PYTHON_312="$(uv python find 3.12 2>/dev/null || true)" && [[ -n "${UV_PYTHON_312}" ]]; then
-        export PYO3_PYTHON="${UV_PYTHON_312}"
-    elif command -v python3.12 >/dev/null 2>&1; then
-        export PYO3_PYTHON="$(command -v python3.12)"
-    fi
-fi
 
 # ------------------------------------------------------------------------------
 # 1. Native binary (owns BOTH `paradl` and `parallel-dl`)
 # ------------------------------------------------------------------------------
 echo "==> Building native binary (release, media routes enabled)"
-# Media routes are advertised by this script (it creates the worker venv), so
-# compile the `media` feature in; without it paradl-app returns
-# missing_dependency instead of spawning the worker.
 cargo build --release --features media --manifest-path "${RUST_DIR}/Cargo.toml" --bin paradl
 
 mkdir -p "${BIN_DIR}"
@@ -65,33 +55,36 @@ if [[ -d "/opt/homebrew/bin" && -w "/opt/homebrew/bin" ]]; then
 fi
 
 # ------------------------------------------------------------------------------
-# 2/3. OPTIONAL media worker venv (only for media routes)
+# 2. Pure-Rust media worker package (`yt-dlp-rs`)
 # ------------------------------------------------------------------------------
 if [[ "${SKIP_MEDIA}" == "1" ]]; then
-    echo "==> Skipping media venv (PARADL_SKIP_MEDIA=1); non-media routes need no Python"
-    echo "==> To enable media later, create a venv with yt-dlp[default]+mutagen+paradl-media and set PARADL_MEDIA_PY"
+    echo "==> Skipping yt-dlp-rs media worker (PARADL_SKIP_MEDIA=1)"
+    echo "==> To enable media later, install yt-dlp-rs next to paradl or set PARADL_MEDIA_WORKER"
 else
-    echo "==> Creating media venv: ${MEDIA_VENV}"
-    uv venv --python 3.12 "${MEDIA_VENV}"
-    uv pip install --python "${MEDIA_PYTHON}" --upgrade pip
-    uv pip install --python "${MEDIA_PYTHON}" "yt-dlp[default]>=2026.6.9" "mutagen>=1.47.0"
-
-    if [[ -f "${WORKSPACE_DIR}/media/pyproject.toml" ]]; then
-        uv pip install --python "${MEDIA_PYTHON}" -e "${WORKSPACE_DIR}/media"
+    if [[ -n "${YTDLP_RS_SRC}" ]]; then
+        echo "==> Building pure-Rust yt-dlp-rs worker from ${YTDLP_RS_SRC}"
+        cargo build --release --manifest-path "${YTDLP_RS_SRC}/Cargo.toml" --bin yt-dlp-rs
+        install -m 0755 "${YTDLP_RS_SRC}/target/release/yt-dlp-rs" "${BIN_DIR}/yt-dlp-rs"
     else
-        echo "==> Note: media/ package not present; installed runtime deps only" >&2
+        echo "==> Installing pure-Rust yt-dlp-rs worker via cargo install"
+        TMP_YTDLP_ROOT="$(mktemp -d)"
+        trap 'rm -rf "${TMP_YTDLP_ROOT}"' EXIT
+        if ! cargo install --locked --root "${TMP_YTDLP_ROOT}" yt-dlp-rs 2>/dev/null; then
+            cargo install --locked --git "https://github.com/tawsifx/yt-dlp-rs.git" --root "${TMP_YTDLP_ROOT}" yt-dlp-rs
+        fi
+        install -m 0755 "${TMP_YTDLP_ROOT}/bin/yt-dlp-rs" "${BIN_DIR}/yt-dlp-rs"
+    fi
+    echo "==> Installed ${BIN_DIR}/yt-dlp-rs"
+
+    if [[ -d "/opt/homebrew/bin" && -w "/opt/homebrew/bin" ]]; then
+        ln -sfn "${BIN_DIR}/yt-dlp-rs" "/opt/homebrew/bin/yt-dlp-rs"
+        echo "==> Updated Homebrew symlink for yt-dlp-rs"
     fi
 
-    # Optional JavaScript engine support for yt-dlp challenges.
-    if ! uv pip install --python "${MEDIA_PYTHON}" yt-dlp-ejs; then
-        echo "==> Note: yt-dlp-ejs unavailable; EJS challenges will require a JS runtime" >&2
-    fi
-
-    export PARADL_MEDIA_PY="${MEDIA_PYTHON}"
+    export PARADL_MEDIA_WORKER="${BIN_DIR}/yt-dlp-rs"
     ENV_FILE="${WORKSPACE_DIR}/.env-paradl-media"
-    printf 'export PARADL_MEDIA_PY=%q\n' "${MEDIA_PYTHON}" > "${ENV_FILE}"
-    echo "==> PARADL_MEDIA_PY=${MEDIA_PYTHON}"
-    echo "==> Add to your shell: source ${ENV_FILE}"
+    printf 'export PARADL_MEDIA_WORKER=%q\n' "${BIN_DIR}/yt-dlp-rs" > "${ENV_FILE}"
+    echo "==> PARADL_MEDIA_WORKER=${BIN_DIR}/yt-dlp-rs (auto-discovered next to paradl; no env var required)"
 fi
 
 echo "==> Installation complete!"

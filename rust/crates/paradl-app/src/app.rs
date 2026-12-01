@@ -23,19 +23,22 @@ mod transfer;
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::AtomicBool;
 
+use chrono::Timelike;
 use paradl_cli::{Cli, Command, Dispatch, ExitCode};
 use paradl_core::{Error, PDLConfig};
 use paradl_events::{ErrorEvent, Event, emit_jsonl, now_timestamp};
 use paradl_net::routing::{PureClaimsChecker, classify_target};
 use paradl_net::{HttpClient, HttpClientConfig, HttpSiteHttp, SiteHttp};
 use paradl_package::{
-    ArtifactDownloader, EngineArtifactDownloader, PackageContext, ProcessRunner, SystemProcessRunner,
+    ArtifactDownloader, EngineArtifactDownloader, PackageContext, ProcessRunner, ProgressSinkFactory,
+    SystemProcessRunner, WatchdogConfigFactory,
 };
 use paradl_ui::event_summary;
 
-use crate::handoffs::{api_resolve_failure_status, normalise_resolve_failure};
+use crate::handoffs::{api_resolve_failure_status, normalise_resolve_failure, watchdog_config_for};
 
 use naming::{decision_clean_url, decision_name};
+use transfer::AppProgressSink;
 
 /// Output sink used by [`App`]. The default writes to process stdout; tests
 /// inject a capturing closure so no subcommand needs a real terminal.
@@ -236,7 +239,7 @@ impl App {
 
     /// Build the context for a package-manager install from config, honouring
     /// an injected HTTP seam when present.
-    pub(super) fn package_context(&self) -> Result<PackageContext, Error> {
+    pub(super) fn package_context(&self, json: bool) -> Result<PackageContext, Error> {
         let http = match &self.package_http {
             Some(http) => Arc::clone(http),
             None => {
@@ -247,6 +250,35 @@ impl App {
                 Arc::new(HttpSiteHttp::new(client))
             }
         };
+        let sink_factory: Option<ProgressSinkFactory> = if !json {
+            let output = Arc::clone(&self.output);
+            Some(Arc::new(move |title: &str, known_total: Option<u64>| {
+                Box::new(AppProgressSink::new(
+                    title.to_owned(),
+                    Arc::clone(&output),
+                    Arc::new(Mutex::new(None)),
+                    known_total,
+                    true,
+                    false,
+                ))
+            }))
+        } else {
+            None
+        };
+        let config_for_watchdog = self.config.clone();
+        let watchdog_factory: Option<WatchdogConfigFactory> = Some(Arc::new(
+            move |host: &str, connections: u32| {
+                let local_hour = chrono::Local::now().hour() as i32;
+                Some(watchdog_config_for(
+                    &config_for_watchdog,
+                    local_hour,
+                    host,
+                    connections as i32,
+                    0.0,
+                    true,
+                ))
+            },
+        ));
         Ok(PackageContext {
             runner: Arc::clone(&self.package_runner),
             http,
@@ -258,6 +290,8 @@ impl App {
                 None => Arc::new(EngineArtifactDownloader {
                     proxy: None,
                     doh_endpoint: self.config.doh_endpoint.clone(),
+                    sink_factory,
+                    watchdog_factory,
                 }),
             },
         })

@@ -17,7 +17,8 @@ pub mod pypi;
 
 pub use brew::{brew_formula_dependencies, brew_install};
 pub use download::{
-    ArtifactDownloader, DownloadOutcome, EngineArtifactDownloader,
+    ArtifactDownloader, DownloadOutcome, EngineArtifactDownloader, ProgressSinkFactory,
+    WatchdogConfigFactory,
 };
 pub use process::{CommandSpec, ProcessOutcome, ProcessRunner, SystemProcessRunner};
 pub use pypi::pip_install;

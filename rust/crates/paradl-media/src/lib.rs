@@ -1,10 +1,9 @@
 //! # paradl-media
 //!
-//! Rust-side **protocol client and router** for the Python media worker.
+//! Rust-side **protocol client and router** for the `yt-dlp-rs` media worker.
 //! This crate contains **no extractor logic**: media stays a one-shot worker
-//! invoked as `python -m paradl_media` over `paradl-media/1` (final master
-//! prompt ruling 1). No PyO3, no long-lived sidecar, no Python runtime on
-//! non-media paths.
+//! invoked as `yt-dlp-rs --paradl-worker` over `paradl-media/1`. No long-lived
+//! sidecar, no external runtime on non-media paths.
 //!
 //! The client owns the version handshake, request correlation, timeout/SIGINT
 //! supervision, and the complete `error.kind` → [`paradl_core::ExitCode`]
@@ -31,7 +30,7 @@ pub mod router;
 mod worker;
 
 pub use discovery::{
-    MEDIA_PY_ENV, WORKER_MODULE, WorkerLaunch, discover_python,
+    MEDIA_WORKER_ENV, WORKER_BINARY, WORKER_FLAG, WorkerLaunch, discover_worker,
 };
 pub use progress::{NoopProgressSink, ProgressSink, reemit_progress};
 pub use protocol::{

@@ -1,19 +1,18 @@
 # ==============================================================================
 # paraDL local installation script for Windows 10/11
-# (native binary + OPTIONAL Python media worker)
+# (pure-Rust native binary + yt-dlp-rs media worker)
 # ==============================================================================
-# Builds the Rust reference binary and points `paradl` / `parallel-dl` at that
-# single native binary. Python is NOT required for non-media paths. The optional
-# media worker is pip-installed into a binary-managed venv (never frozen) and is
-# discovered via PARADL_MEDIA_PY; it is invoked as `python -m paradl_media`.
+# Builds the Rust `paradl.exe` binary (with `media` routes enabled), symlinks/
+# copies `parallel-dl.exe`, and installs the pure-Rust `yt-dlp-rs.exe` media
+# worker alongside it in $BinDir (zero Python dependency).
 #
 # Usage (PowerShell):
 #   .\scripts\install-local.ps1
 #   $env:PARADL_SKIP_MEDIA = "1"; .\scripts\install-local.ps1  # non-media only
 # Environment overrides:
-#   PARADL_BIN_DIR     installation directory (default $env:USERPROFILE\.local\bin)
-#   PARADL_MEDIA_VENV  media venv location (default <workspace>\.venv-media)
-#   PARADL_SKIP_MEDIA  set to 1 to skip the media venv entirely
+#   PARADL_BIN_DIR       installation directory (default $env:USERPROFILE\.local\bin)
+#   PARADL_YTDLP_RS_SRC  path to yt-dlp-rs Cargo crate
+#   PARADL_SKIP_MEDIA    set to 1 to skip building/installing yt-dlp-rs.exe
 # ==============================================================================
 
 [CmdletBinding()]
@@ -25,9 +24,16 @@ $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $WorkspaceDir = (Resolve-Path "$ScriptDir\..").Path
 $RustDir = Join-Path $WorkspaceDir "rust"
 $BinDir = if ($env:PARADL_BIN_DIR) { $env:PARADL_BIN_DIR } else { Join-Path $env:USERPROFILE ".local\bin" }
-$MediaVenv = if ($env:PARADL_MEDIA_VENV) { $env:PARADL_MEDIA_VENV } else { Join-Path $WorkspaceDir ".venv-media" }
-$MediaPython = Join-Path $MediaVenv "Scripts\python.exe"
 $SkipMedia = $env:PARADL_SKIP_MEDIA -eq "1"
+
+$DefaultYtDlpRsSrc = Join-Path $env:USERPROFILE "yt-dlp-rs\rust\app"
+$YtDlpRsSrc = if ($env:PARADL_YTDLP_RS_SRC) {
+    $env:PARADL_YTDLP_RS_SRC
+} elseif (Test-Path (Join-Path $DefaultYtDlpRsSrc "Cargo.toml")) {
+    $DefaultYtDlpRsSrc
+} else {
+    ""
+}
 
 function Assert-LastExitCode {
     if ($LASTEXITCODE -ne 0) {
@@ -37,33 +43,15 @@ function Assert-LastExitCode {
 
 Write-Host "==> Installing paraDL from workspace: $WorkspaceDir" -ForegroundColor Cyan
 
-# The native binary only needs cargo. uv is needed ONLY for the media venv.
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
     Write-Error "'cargo' was not found in PATH. Install it before running this script."
     exit 1
 }
-if (-not $SkipMedia -and -not (Get-Command uv -ErrorAction SilentlyContinue)) {
-    Write-Error "'uv' was not found in PATH (needed for the media venv; set PARADL_SKIP_MEDIA=1 for a non-media install)."
-    exit 1
-}
-
-# PyO3 0.27 rejects Python 3.15; pin 3.12 for any legacy member cargo touches.
-if (-not $env:PYO3_PYTHON) {
-    if (Get-Command uv -ErrorAction SilentlyContinue) {
-        $py312 = & uv python find 3.12 2>$null
-        if ($LASTEXITCODE -eq 0 -and $py312) {
-            $env:PYO3_PYTHON = ($py312 | Select-Object -First 1)
-        }
-    }
-}
 
 # ------------------------------------------------------------------------------
-# 1. Native binary (owns BOTH `paradl` and `parallel-dl`)
+# 1. Native binary (owns BOTH `paradl.exe` and `parallel-dl.exe`)
 # ------------------------------------------------------------------------------
 Write-Host "==> Building native binary (release, media routes enabled)" -ForegroundColor Green
-# Media routes are advertised by this script (it creates the worker venv), so
-# compile the `media` feature in; without it paradl-app returns
-# missing_dependency instead of spawning the worker.
 & cargo build --release --features media --manifest-path (Join-Path $RustDir "Cargo.toml") --bin paradl
 Assert-LastExitCode
 
@@ -84,37 +72,37 @@ foreach ($linkName in @("parallel-dl")) {
 Write-Host "==> Installed native binary in $BinDir (paradl.exe + parallel-dl.exe)" -ForegroundColor Green
 
 # ------------------------------------------------------------------------------
-# 2/3. OPTIONAL media worker venv (only for media routes)
+# 2. Pure-Rust media worker package (`yt-dlp-rs.exe`)
 # ------------------------------------------------------------------------------
 if ($SkipMedia) {
-    Write-Host "==> Skipping media venv (PARADL_SKIP_MEDIA=1); non-media routes need no Python" -ForegroundColor Yellow
-    Write-Host "==> To enable media later, create a venv with yt-dlp[default]+mutagen+paradl-media and set PARADL_MEDIA_PY" -ForegroundColor Yellow
+    Write-Host "==> Skipping yt-dlp-rs media worker (PARADL_SKIP_MEDIA=1)" -ForegroundColor Yellow
+    Write-Host "==> To enable media later, install yt-dlp-rs.exe next to paradl.exe or set PARADL_MEDIA_WORKER" -ForegroundColor Yellow
 } else {
-    Write-Host "==> Creating media venv: $MediaVenv" -ForegroundColor Green
-    & uv venv --python 3.12 $MediaVenv
-    Assert-LastExitCode
-    & uv pip install --python $MediaPython --upgrade pip
-    Assert-LastExitCode
-    & uv pip install --python $MediaPython "yt-dlp[default]>=2026.6.9" "mutagen>=1.47.0"
-    Assert-LastExitCode
-
-    $MediaProject = Join-Path $WorkspaceDir "media\pyproject.toml"
-    if (Test-Path $MediaProject) {
-        & uv pip install --python $MediaPython -e (Join-Path $WorkspaceDir "media")
+    $WorkerDest = Join-Path $BinDir "yt-dlp-rs.exe"
+    if ($YtDlpRsSrc) {
+        Write-Host "==> Building pure-Rust yt-dlp-rs worker from $YtDlpRsSrc" -ForegroundColor Green
+        & cargo build --release --manifest-path (Join-Path $YtDlpRsSrc "Cargo.toml") --bin yt-dlp-rs
         Assert-LastExitCode
+        Copy-Item (Join-Path $YtDlpRsSrc "target\release\yt-dlp-rs.exe") $WorkerDest -Force
     } else {
-        Write-Host "==> Note: media/ package not present; installed runtime deps only" -ForegroundColor Yellow
+        Write-Host "==> Installing pure-Rust yt-dlp-rs worker via cargo install" -ForegroundColor Green
+        $TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("ytdlp-rs-" + [System.Guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Force -Path $TempRoot | Out-Null
+        try {
+            & cargo install --locked --root $TempRoot yt-dlp-rs 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                & cargo install --locked --git "https://github.com/tawsifx/yt-dlp-rs.git" --root $TempRoot yt-dlp-rs
+                Assert-LastExitCode
+            }
+            Copy-Item (Join-Path $TempRoot "bin\yt-dlp-rs.exe") $WorkerDest -Force
+        } finally {
+            Remove-Item -Recurse -Force $TempRoot -ErrorAction SilentlyContinue
+        }
     }
 
-    # Optional JavaScript engine support for yt-dlp challenges.
-    & uv pip install --python $MediaPython yt-dlp-ejs
-    if ($LASTEXITCODE -ne 0) {
-        Write-Warning "yt-dlp-ejs unavailable; EJS challenges will require a JS runtime"
-    }
-
-    $env:PARADL_MEDIA_PY = $MediaPython
-    [Environment]::SetEnvironmentVariable("PARADL_MEDIA_PY", $MediaPython, "User")
-    Write-Host "==> PARADL_MEDIA_PY=$MediaPython" -ForegroundColor Green
+    $env:PARADL_MEDIA_WORKER = $WorkerDest
+    [Environment]::SetEnvironmentVariable("PARADL_MEDIA_WORKER", $WorkerDest, "User")
+    Write-Host "==> PARADL_MEDIA_WORKER=$WorkerDest (auto-discovered next to paradl.exe; no env var required)" -ForegroundColor Green
 }
 
 Write-Host "==> Installation complete!" -ForegroundColor Cyan

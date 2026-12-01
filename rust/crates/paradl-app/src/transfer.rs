@@ -241,24 +241,43 @@ impl App {
         {
             if !self.offline {
                 use paradl_media::{
-                    MediaOptions, MediaRequest, MediaResolver, MediaRoute, WorkerMediaResolver,
+                    MediaOptions, MediaRequest, MediaResolver, NoopProgressSink,
+                    WorkerMediaResolver,
                 };
                 let resolver = WorkerMediaResolver::new();
-                let mut request = MediaRequest::new(
-                    target,
-                    std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
-                );
+                let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+                let out_dir = match cli.output.as_ref() {
+                    Some(dir) => {
+                        let p = PathBuf::from(dir);
+                        if p.is_absolute() { p } else { cwd.join(p) }
+                    }
+                    None => cwd,
+                };
+                let _ = std::fs::create_dir_all(&out_dir);
+                let mut request = MediaRequest::new(target, out_dir);
                 request.options = MediaOptions {
-                    audio_only: cli.audio_only,
+                    audio_only: (cli.audio || cli.audio_only) && !cli.video,
                     format: cli.format.clone(),
                     cookies_from_browser: cli.cookies_from_browser.clone(),
                 };
+                let mut sink = NoopProgressSink;
                 let result = self
                     .runtime()
-                    .block_on(resolver.resolve(request))
+                    .block_on(resolver.download_managed(request, &mut sink))
                     .map_err(|error| {
                         map_media_error_kind(media_error_kind(&error), error.to_string())
                     })?;
+                if result.route.is_managed()
+                    && !cli.json
+                    && !cli.quiet
+                    && let Some(data) = &result.data
+                {
+                    if let Some(first) = data.paths.first() {
+                        self.line(&format!("saved: {}\n", first.display()));
+                    } else if !data.filename.is_empty() {
+                        self.line(&format!("saved: {}\n", data.filename));
+                    }
+                }
                 return Ok(result.route.is_managed());
             }
         }
@@ -269,7 +288,7 @@ impl App {
             return Ok(false);
         }
         Err(Error::missing_dependency(
-            "media routes require a media-enabled build (--features media) and the Python worker `python -m paradl_media`",
+            "media routes require a media-enabled build (--features media) and the `yt-dlp-rs` worker binary",
         ))
     }
 
@@ -498,27 +517,9 @@ impl App {
         dest: &Path,
         watchdog_config: WatchdogConfig,
     ) -> Result<EngineOutcome, Error> {
-        use paradl_engine::{DownloadEngine, NdEngine, Target as EngineTarget};
-        use url::Url;
+        use paradl_engine::{DownloadEngine, NdEngine};
 
-        let url = Url::parse(target)
-            .map_err(|error| Error::usage(format!("invalid download URL {target:?}: {error}")))?;
-        let mut engine_target = EngineTarget {
-            url,
-            dest: dest.to_path_buf(),
-            connections: paradl_engine::clamp_connections(cli.connections.max(0) as u32),
-            cancel: self.cancel.clone(),
-            watchdog: Some(watchdog_config),
-            ..EngineTarget::default()
-        };
-        engine_target.mirrors = cli
-            .mirrors
-            .iter()
-            .filter_map(|mirror| Url::parse(mirror).ok())
-            .collect();
-        engine_target.proxy = cli.proxy.clone();
-        engine_target.doh_endpoint = cli.doh_endpoint.clone();
-
+        let engine_target = build_engine_target(target, cli, dest, watchdog_config, self.cancel.clone())?;
         let engine = NdEngine::default();
         let output = Arc::clone(&self.output);
         let runtime = self.runtime();
@@ -561,6 +562,98 @@ impl App {
             progress: *captured.lock().unwrap(),
         })
     }
+}
+
+/// Build a [`paradl_engine::Target`] from CLI flags and destination path,
+/// wiring rate limits, checksums, host-scoped headers/cookies, mirrors, proxy,
+/// DoH, and automatic `.pdl.part`/`.pdl.json` resume detection.
+fn build_engine_target(
+    target: &str,
+    cli: &Cli,
+    dest: &Path,
+    watchdog_config: WatchdogConfig,
+    cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
+) -> Result<paradl_engine::Target, Error> {
+    use std::collections::HashMap;
+    use paradl_engine::{Hash, Target as EngineTarget, headers_from_pairs, part_path, state_path};
+    use url::Url;
+
+    let url = Url::parse(target)
+        .map_err(|error| Error::usage(format!("invalid download URL {target:?}: {error}")))?;
+
+    let rate_limit_bps = match cli.limit_rate.as_deref() {
+        Some(raw) => {
+            let bps = parse_rate(raw)?;
+            if bps > 0.0 {
+                Some(bps.round().max(1.0) as u64)
+            } else {
+                None
+            }
+        }
+        None => None,
+    };
+
+    let checksum = match cli.checksum.as_deref() {
+        Some(raw) => Some(Hash::parse(raw).ok_or_else(|| {
+            Error::usage(format!("invalid checksum {raw:?}: expected [algo:]<hex>"))
+        })?),
+        None => None,
+    };
+
+    let mut header_pairs = HashMap::new();
+    let mut header_cookie: Option<String> = None;
+    for raw in &cli.headers {
+        let (name, value) = raw.split_once(':').ok_or_else(|| {
+            Error::usage(format!("invalid --header {raw:?}: expected 'Name: Value'"))
+        })?;
+        let key = name.trim();
+        let val = value.trim();
+        if key.is_empty() {
+            return Err(Error::usage(format!("invalid --header {raw:?}: empty header name")));
+        }
+        if key.eq_ignore_ascii_case("cookie") {
+            header_cookie = Some(val.to_owned());
+        } else {
+            header_pairs.insert(key.to_owned(), val.to_owned());
+        }
+    }
+
+    let cookie_header = cli
+        .cookies
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .or(header_cookie);
+    let cookie_hosts = if cookie_header.is_some() {
+        url.host_str().map(|h| vec![h.to_owned()]).unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+
+    let resume = state_path(dest).exists() && part_path(dest).exists();
+
+    Ok(EngineTarget {
+        url,
+        mirrors: cli
+            .mirrors
+            .iter()
+            .filter_map(|mirror| Url::parse(mirror).ok())
+            .collect(),
+        dest: dest.to_path_buf(),
+        connections: paradl_engine::clamp_connections(cli.connections.max(0) as u32),
+        headers: headers_from_pairs((!header_pairs.is_empty()).then_some(&header_pairs)),
+        checksum,
+        rate_limit_bps,
+        resume,
+        proxy: cli.proxy.clone(),
+        doh_endpoint: cli.doh_endpoint.clone(),
+        cookie_header,
+        cookie_hosts,
+        cancel,
+        watchdog: Some(watchdog_config),
+        ..EngineTarget::default()
+    })
 }
 
 #[cfg(feature = "media")]
@@ -669,6 +762,89 @@ mod progress_tests {
         let (mut sink, lines) = watchdog_sink(true);
         sink.on_watchdog_action(&WatchdogAction::new(WatchdogActionType::None));
         assert!(lines.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn build_engine_target_wires_rate_checksum_headers_cookies_and_resume() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("file.bin");
+        std::fs::write(paradl_engine::part_path(&dest), b"partial").unwrap();
+        std::fs::write(paradl_engine::state_path(&dest), b"{}").unwrap();
+
+        let sha = format!("sha256:{}", "a".repeat(64));
+        let cli = Cli::try_parse_from([
+            "paradl",
+            "--limit-rate",
+            "128K",
+            "--checksum",
+            &sha,
+            "--header",
+            "X-Test-Token: secret123",
+            "--cookies",
+            "sid=xyz",
+            "-c",
+            "8",
+            "https://example.com/file.bin",
+        ])
+        .unwrap();
+        let target = build_engine_target(
+            "https://example.com/file.bin",
+            &cli,
+            &dest,
+            WatchdogConfig::default(),
+            None,
+        )
+        .unwrap();
+
+        assert_eq!(target.rate_limit_bps, Some(128 * 1024));
+        assert!(target.checksum.is_some());
+        assert_eq!(target.headers.get("x-test-token").unwrap(), "secret123");
+        assert_eq!(target.cookie_header.as_deref(), Some("sid=xyz"));
+        assert_eq!(target.cookie_hosts, vec!["example.com"]);
+        assert!(target.resume);
+        assert_eq!(target.connections, 8);
+    }
+
+    #[test]
+    fn build_engine_target_rejects_malformed_header_or_checksum() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("file.bin");
+
+        let bad_header = Cli::try_parse_from([
+            "paradl",
+            "--header",
+            "MissingColon",
+            "https://example.com/file.bin",
+        ])
+        .unwrap();
+        assert!(
+            build_engine_target(
+                "https://example.com/file.bin",
+                &bad_header,
+                &dest,
+                WatchdogConfig::default(),
+                None,
+            )
+            .is_err()
+        );
+
+        let bad_checksum = Cli::try_parse_from([
+            "paradl",
+            "--checksum",
+            "sha256:not-hex",
+            "https://example.com/file.bin",
+        ])
+        .unwrap();
+        assert!(
+            build_engine_target(
+                "https://example.com/file.bin",
+                &bad_checksum,
+                &dest,
+                WatchdogConfig::default(),
+                None,
+            )
+            .is_err()
+        );
     }
 
 }

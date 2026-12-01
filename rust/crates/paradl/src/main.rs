@@ -3,9 +3,9 @@
 //! This binary owns the `paradl` / `parallel-dl` names. It is deliberately
 //! small: [`paradl_cli`] provides the byte-exact `--help`, `--version` and
 //! argparse error text, and [`paradl_app::App`] executes every subcommand by
-//! delegating to the framework crates. Media stays a Python one-shot worker
-//! (`python -m paradl_media`, `paradl-media/1`) behind the `media` feature;
-//! no Python is spawned on any non-media path.
+//! delegating to the framework crates. Media stays a one-shot `yt-dlp-rs`
+//! worker (`yt-dlp-rs --paradl-worker`, `paradl-media/1`) behind the `media`
+//! feature; no Python is spawned anywhere.
 #![warn(missing_docs)]
 
 use paradl_app::App;

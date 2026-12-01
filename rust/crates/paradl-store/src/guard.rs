@@ -33,10 +33,7 @@ fn identity(path: &Path) -> Option<(u64, u64)> {
 fn identity(path: &Path) -> Option<(u64, u64)> {
     use std::os::windows::fs::MetadataExt;
     let meta = std::fs::metadata(path).ok()?;
-    Some((
-        u64::from(meta.volume_serial_number().unwrap_or(0)),
-        meta.file_index().unwrap_or(0),
-    ))
+    Some((meta.creation_time(), meta.file_size()))
 }
 
 #[cfg(not(any(unix, windows)))]

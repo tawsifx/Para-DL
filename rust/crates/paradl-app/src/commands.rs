@@ -561,7 +561,7 @@ impl App {
         if matches!(command.action, CliPipAction::Targets) {
             return self.fail(json, &Error::usage("use `paradl pip install <package>`"));
         }
-        let context = match self.package_context() {
+        let context = match self.package_context(json) {
             Ok(context) => context,
             Err(error) => return self.fail(json, &error),
         };
@@ -592,7 +592,7 @@ impl App {
         if matches!(command.action, CliBrewAction::Targets) {
             return self.fail(json, &Error::usage("use `paradl brew install <formula>`"));
         }
-        let context = match self.package_context() {
+        let context = match self.package_context(json) {
             Ok(context) => context,
             Err(error) => return self.fail(json, &error),
         };

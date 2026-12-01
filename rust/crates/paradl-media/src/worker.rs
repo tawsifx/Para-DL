@@ -1,6 +1,6 @@
 //! One-shot worker lifecycle: spawn, send one request, parse frames, reap.
 //!
-//! A fresh `python -m paradl_media` process is created for every operation.
+//! A fresh `yt-dlp-rs --paradl-worker` process is created for every operation.
 //! Its stdout is protocol-only; its human logs go to our stderr via inherited
 //! stderr. Every exit path kills and reaps the child (no orphan processes),
 //! forwards SIGINT/SIGTERM, and applies an inactivity timeout.
@@ -34,7 +34,7 @@ pub const DEFAULT_WORKER_TIMEOUT: Duration = Duration::from_secs(300);
 /// Grace period given to a worker to exit after its terminal frame.
 const EXIT_GRACE: Duration = Duration::from_secs(2);
 
-/// Concrete `MediaResolver` backed by one-shot Python worker processes.
+/// Concrete `MediaResolver` backed by one-shot `yt-dlp-rs` worker processes.
 ///
 /// ```
 /// use paradl_media::{WorkerLaunch, WorkerMediaResolver};
@@ -56,7 +56,7 @@ impl Default for WorkerMediaResolver {
 }
 
 impl WorkerMediaResolver {
-    /// Create a resolver that discovers the worker Python on each operation.
+    /// Create a resolver that discovers the `yt-dlp-rs` worker on each operation.
     pub fn new() -> Self {
         Self {
             launch: None,

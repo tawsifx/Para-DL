@@ -43,13 +43,9 @@ impl ProcessRunner for FakeRunner {
         } else {
             String::new()
         };
-        let status = if self.missing_tools && spec.args.iter().any(|arg| arg == "--version") {
-            1
-        } else if self.fail_install && spec.args.first().map(String::as_str) == Some("install") {
-            1
-        } else {
-            0
-        };
+        let should_fail = (self.missing_tools && spec.args.iter().any(|arg| arg == "--version"))
+            || (self.fail_install && spec.args.first().map(String::as_str) == Some("install"));
+        let status = i32::from(should_fail);
         Ok(ProcessOutcome {
             status,
             stdout,

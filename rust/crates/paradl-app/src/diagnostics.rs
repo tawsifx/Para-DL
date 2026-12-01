@@ -2,10 +2,10 @@
 //! oracle-aligned JSONL payload, and a deterministic fixed-width human report.
 //!
 //! [`DoctorReport`] reports the binary version, the `paradl-media/1` protocol,
-//! the Python media-package version, yt-dlp version and JS-runtime status. It
+//! the media-package version, `yt-dlp-rs` version and JS-runtime status. It
 //! works with **no Python** on non-media paths: tool versions come from
-//! external native binaries and on-disk package metadata, never from
-//! `python -m paradl_media` and never from PyO3.
+//! external native binaries (`yt-dlp-rs --version`, etc.), never from
+//! Python or PyO3.
 //!
 //! The JSON event field order mirrors `src/paradl/diagnostics/doctor.py`
 //! exactly (Python dicts preserve insertion order): every nested object is a
@@ -18,10 +18,10 @@ use paradl_events::{emit_jsonl, now_timestamp};
 use paradl_resilience::auth::{KeychainSecretStore, OsEnv};
 use serde::Serialize;
 
-/// Protocol spoken with the (Python) media worker.
+/// Protocol spoken with the media worker.
 pub const MEDIA_PROTOCOL: &str = "paradl-media/1";
-/// Version of the standalone Python media package (`media/pyproject.toml`).
-pub const MEDIA_PACKAGE_VERSION: &str = "0.1.0";
+/// Version of the native media worker (`yt-dlp-rs --paradl-worker`).
+pub const MEDIA_PACKAGE_VERSION: &str = "1.0.0-rs";
 /// Version reported by the Python oracle (`src/paradl/__init__.py:5`).
 pub const ORACLE_VERSION: &str = "1.0.0";
 /// Stable token used for absent values in the human report.
@@ -78,9 +78,15 @@ impl ToolProbe {
             .or_else(|| tool_path("node", &[]).map(|path| format!("node ({path})")))
             .or_else(|| tool_path("quickjs", &[]).map(|path| format!("quickjs ({path})")))
             .or_else(|| tool_path("bun", &[]).map(|path| format!("bun [deprecated] ({path})")));
+        let yt_dlp_worker = discover_yt_dlp_worker();
+        let yt_dlp_path = yt_dlp_worker.as_ref().map(|path| path.display().to_string());
+        let yt_dlp_version = yt_dlp_worker
+            .as_deref()
+            .and_then(|path| path.to_str())
+            .and_then(|path| first_line(&[path, "--version"]));
         Self {
-            yt_dlp_version: first_line(&["yt-dlp", "--version"]),
-            yt_dlp_path: tool_path("yt-dlp", &[]),
+            yt_dlp_version,
+            yt_dlp_path,
             js_runtime,
             node_version: first_line(&["node", "--version"]),
             deno_version: first_line(&["deno", "--version"]),
@@ -92,7 +98,7 @@ impl ToolProbe {
             aria2c_path: tool_path("aria2c", &[]),
             afconvert_path: tool_path("afconvert", &["/usr/bin/afconvert"]),
             ffmpeg_path: tool_path("ffmpeg", &[]),
-            ytdlp_ejs_version: discover_ytdlp_ejs_version(),
+            ytdlp_ejs_version: None,
         }
     }
 }
@@ -153,7 +159,7 @@ pub struct DoctorReport {
     pub oracle_version: String,
     /// Media protocol identifier (`paradl-media/1`).
     pub media_protocol: String,
-    /// Python media-package version (`0.1.0`).
+    /// Media worker package version (`1.0.0-rs`).
     pub media_package_version: String,
     /// yt-dlp version, when the external binary is installed.
     pub yt_dlp_version: Option<String>,
@@ -543,7 +549,9 @@ fn tool_path(name: &str, fallbacks: &[&str]) -> Option<String> {
 }
 
 fn ytdlp_age_days(version: &str) -> Option<i64> {
-    let mut parts = version.split('.');
+    let trimmed = version.trim();
+    let date_part = trimmed.strip_suffix("-rs").unwrap_or(trimmed);
+    let mut parts = date_part.split('.');
     let year = parts.next()?.parse::<i32>().ok()?;
     let month = parts.next()?.parse::<u32>().ok()?;
     let day = parts.next()?.parse::<u32>().ok()?;
@@ -551,53 +559,28 @@ fn ytdlp_age_days(version: &str) -> Option<i64> {
     Some((chrono::Local::now().date_naive() - release).num_days())
 }
 
-/// Discover `yt-dlp-ejs` from `*.dist-info` on disk (no Python import).
-fn discover_ytdlp_ejs_version() -> Option<String> {
-    let mut roots: Vec<PathBuf> = Vec::new();
-    if let Some(override_path) = std::env::var_os("PARADL_MEDIA_PY") {
-        roots.push(PathBuf::from(override_path));
-    }
-    // Compile-time crate dir and the running binary's ancestors cover both a
-    // source checkout and an installed binary next to its managed venv.
-    roots.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")));
-    if let Ok(exe) = std::env::current_exe() {
-        roots.push(exe);
-    }
-    for root in roots {
-        let mut candidate = root.as_path();
-        for _ in 0..8 {
-            let venv = candidate.join(".venv");
-            if let Some(version) = dist_info_version(&venv) {
-                return Some(version);
-            }
-            candidate = candidate.parent()?;
-        }
-    }
-    None
+#[cfg(feature = "media")]
+fn discover_yt_dlp_worker() -> Option<PathBuf> {
+    paradl_media::discover_worker(None).ok()
 }
 
-fn dist_info_version(venv: &Path) -> Option<String> {
-    let site = venv.join("lib");
-    let entries = std::fs::read_dir(site).ok()?;
-    for python_dir in entries.flatten() {
-        let packages = python_dir.path().join("site-packages");
-        let children = match std::fs::read_dir(&packages) {
-            Ok(children) => children,
-            Err(_) => continue,
-        };
-        for entry in children.flatten() {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            if name.starts_with("yt_dlp_ejs-") && name.ends_with(".dist-info") {
-                let version = name
-                    .trim_start_matches("yt_dlp_ejs-")
-                    .trim_end_matches(".dist-info");
-                if !version.is_empty() {
-                    return Some(version.to_owned());
-                }
-            }
+#[cfg(not(feature = "media"))]
+fn discover_yt_dlp_worker() -> Option<PathBuf> {
+    if let Some(value) = std::env::var_os("PARADL_MEDIA_WORKER") {
+        let path = PathBuf::from(value);
+        return path.is_file().then_some(path);
+    }
+    if let Some(path) = tool_path("yt-dlp-rs", &["/opt/homebrew/bin/yt-dlp-rs"]) {
+        return Some(PathBuf::from(path));
+    }
+    if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+        let local = home.join(".local/bin/yt-dlp-rs");
+        if local.is_file() {
+            return Some(local);
         }
     }
-    None
+    let paradl_bin = paradl_core::get_paradl_home().join("bin/yt-dlp-rs");
+    paradl_bin.is_file().then_some(paradl_bin)
 }
 
 fn fixes_for(tools: &ToolProbe, env: &DoctorEnv) -> Vec<String> {
@@ -609,7 +592,7 @@ fn fixes_for(tools: &ToolProbe, env: &DoctorEnv) -> Vec<String> {
         fixes.push("paradl auth set github  # or: export GITHUB_TOKEN=<token>".to_owned());
     }
     if tools.yt_dlp_version.is_none() {
-        fixes.push("install yt-dlp in the binary-managed media venv".to_owned());
+        fixes.push("install yt-dlp-rs (run scripts/install-local.sh or brew install parallel-dl)".to_owned());
     }
     fixes
 }
@@ -650,7 +633,7 @@ mod tests {
     #[test]
     fn constants_are_pinned() {
         assert_eq!(MEDIA_PROTOCOL, "paradl-media/1");
-        assert_eq!(MEDIA_PACKAGE_VERSION, "0.1.0");
+        assert_eq!(MEDIA_PACKAGE_VERSION, "1.0.0-rs");
         assert_eq!(ORACLE_VERSION, "1.0.0");
     }
 
@@ -666,5 +649,15 @@ mod tests {
         assert!(report.render_human().contains("yt-dlp"));
         assert!(report.render_human().contains("2026.10.26"));
         assert!(report.render_human().contains("v20.11.1"));
+    }
+
+    #[test]
+    fn ytdlp_age_days_handles_plain_and_rs_suffix() {
+        assert!(ytdlp_age_days("2026.11.23").is_some());
+        assert_eq!(
+            ytdlp_age_days("2026.11.23"),
+            ytdlp_age_days("2026.11.23-rs")
+        );
+        assert_eq!(ytdlp_age_days("not-a-date"), None);
     }
 }

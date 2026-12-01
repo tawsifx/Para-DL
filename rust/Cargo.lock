@@ -1509,6 +1509,7 @@ dependencies = [
  "paradl-engine",
  "paradl-net",
  "paradl-postproc",
+ "paradl-watchdog",
  "serde_json",
  "tempfile",
  "tokio",

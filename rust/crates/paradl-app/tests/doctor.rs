@@ -64,11 +64,11 @@ fn normalise_timestamp(line: &str) -> String {
 
 #[test]
 fn doctor_report_has_all_required_fields_without_probing_python() {
-    // Even a broken media-Python override must not matter to a non-media path.
-    // SAFETY: single-threaded test; no other test reads PARADL_MEDIA_PY.
-    unsafe { std::env::set_var("PARADL_MEDIA_PY", "/definitely/not/a/python") };
+    // Even a broken media-worker override must not matter to a non-media path.
+    // SAFETY: single-threaded test; no other test reads PARADL_MEDIA_WORKER.
+    unsafe { std::env::set_var("PARADL_MEDIA_WORKER", "/definitely/not/a/yt-dlp-rs") };
     let report = DoctorReport::collect(false);
-    unsafe { std::env::remove_var("PARADL_MEDIA_PY") };
+    unsafe { std::env::remove_var("PARADL_MEDIA_WORKER") };
 
     assert!(!report.python_probed, "non-media doctor must not probe Python");
     assert_eq!(report.binary_version, "1.0.0");
@@ -76,7 +76,7 @@ fn doctor_report_has_all_required_fields_without_probing_python() {
     assert_eq!(report.media_protocol, MEDIA_PROTOCOL);
     assert_eq!(MEDIA_PROTOCOL, "paradl-media/1");
     assert_eq!(report.media_package_version, MEDIA_PACKAGE_VERSION);
-    assert_eq!(MEDIA_PACKAGE_VERSION, "0.1.0");
+    assert_eq!(MEDIA_PACKAGE_VERSION, "1.0.0-rs");
 
     let text = report.render_human();
     assert!(text.contains("media protocol"), "{text}");

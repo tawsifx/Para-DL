@@ -1,7 +1,7 @@
 # paradl-media
 
-Rust-side **protocol client/router** for the Python media worker. Media stays
-Python as a one-shot `python -m paradl_media` process over `paradl-media/1`;
+Rust-side **protocol client/router** for the `yt-dlp-rs` media worker. Media
+runs as a one-shot `yt-dlp-rs --paradl-worker` process over `paradl-media/1`;
 this crate contains no extractor logic, no PyO3, and no long-lived sidecar.
 
 ## Public surface
@@ -9,8 +9,8 @@ this crate contains no extractor logic, no PyO3, and no long-lived sidecar.
 - `MediaResolver` — the authoritative trait: `domains()`, `resolve()`,
   `download_managed()`, `claims()`. `WorkerMediaResolver` is the concrete
   one-shot-process implementation.
-- `WorkerLaunch` / `discover_python` — interpreter discovery with the mandated
-  precedence `PARADL_MEDIA_PY` > path relative to `current_exe()` > data dirs,
+- `WorkerLaunch` / `discover_worker` — binary discovery with the mandated
+  precedence `override_path` > `PARADL_MEDIA_WORKER` > path relative to `current_exe()` > `PATH` > data dirs,
   plus an explicit-launch seam for embeddings and tests.
 - `check_protocol`, `WorkerFrame`, `WorkerVersions`, `ProtocolRequest`,
   `ProtocolOp` — wire types and the fail-closed handshake. Minor additions
@@ -30,7 +30,7 @@ this crate contains no extractor logic, no PyO3, and no long-lived sidecar.
 
 `media` is the workspace opt-in marker consumed by the `paradl` binary. The
 client API itself is always compiled and has no optional system tools; a
-missing worker Python is reported at operation time with install guidance.
+missing `yt-dlp-rs` worker binary is reported at operation time with install guidance.
 
 ## Example
 
@@ -38,7 +38,7 @@ missing worker Python is reported at operation time with install guidance.
 cargo run -p paradl-media --example protocol_client
 ```
 
-The example uses a `sh -c` stub worker, so it needs no Python or yt-dlp.
+The example uses a `sh -c` stub worker, so it needs no `yt-dlp-rs` binary.
 Contract tests live in [`tests/protocol.rs`](tests/protocol.rs) (golden-driven
 handshake/error matrix) and [`tests/worker.rs`](tests/worker.rs) (subprocess
 stub, progress re-emission, timeouts, fail-closed parsing).

@@ -25,26 +25,13 @@ fn fixtures_dir() -> PathBuf {
     crate_dir().join("fixtures")
 }
 
-fn worktree() -> PathBuf {
-    crate_dir().join("../..").canonicalize().unwrap()
-}
-
-/// Correct repository root (the legacy `worktree()` helper resolves to `rust/`,
-/// a deferred item deliberately left unchanged this round). Used only by the
-/// full-gate test, which needs `.venv/bin/python` and `parallel-dl.py`.
+/// Correct repository root, used only by the retired full-gate test.
 fn repo_root() -> PathBuf {
     crate_dir().join("../../..").canonicalize().unwrap()
 }
 
-fn python() -> PathBuf {
-    if let Ok(value) = std::env::var("PARADL_PYTHON") {
-        return PathBuf::from(value);
-    }
-    let candidate = worktree().join(".venv/bin/python");
-    if candidate.is_file() {
-        return candidate;
-    }
-    PathBuf::from("python3")
+fn shell() -> PathBuf {
+    PathBuf::from("sh")
 }
 
 fn golden() -> Value {
@@ -58,7 +45,7 @@ fn golden() -> Value {
 
 #[test]
 fn boundary_ok_decodes_golden_data_and_emits_progress() {
-    let outcome = run_boundary_case(BoundaryCase::Ok, &python(), None).unwrap();
+    let outcome = run_boundary_case(BoundaryCase::Ok, &shell(), None).unwrap();
     assert_eq!(outcome.exit_code, 0, "{}", outcome.diagnostic);
     assert_eq!(outcome.data["filename"], "Artist - Song");
     assert_eq!(outcome.data["http_headers"]["X-Count"], "42");
@@ -74,7 +61,7 @@ fn boundary_ok_decodes_golden_data_and_emits_progress() {
 
 #[test]
 fn boundary_error_kind_maps_to_exit_1() {
-    let outcome = run_boundary_case(BoundaryCase::Error, &python(), None).unwrap();
+    let outcome = run_boundary_case(BoundaryCase::Error, &shell(), None).unwrap();
     assert_eq!(outcome.exit_code, 1);
     assert!(
         outcome.diagnostic.contains("canned download failure"),
@@ -85,14 +72,14 @@ fn boundary_error_kind_maps_to_exit_1() {
 
 #[test]
 fn boundary_unknown_kind_fails_closed_to_exit_1() {
-    let outcome = run_boundary_case(BoundaryCase::Unsupported, &python(), None).unwrap();
+    let outcome = run_boundary_case(BoundaryCase::Unsupported, &shell(), None).unwrap();
     assert_eq!(outcome.exit_code, 1);
     assert!(outcome.diagnostic.contains("bogus_kind"));
 }
 
 #[test]
 fn boundary_malformed_frame_fails_closed_without_jsonl() {
-    let outcome = run_boundary_case(BoundaryCase::Malformed, &python(), None).unwrap();
+    let outcome = run_boundary_case(BoundaryCase::Malformed, &shell(), None).unwrap();
     assert_eq!(outcome.exit_code, 1);
     assert!(
         outcome.jsonl_lines.is_empty(),
@@ -103,7 +90,7 @@ fn boundary_malformed_frame_fails_closed_without_jsonl() {
 #[test]
 fn boundary_version_mismatch_fails_closed_to_exit_4() {
     // This is the exact negative test CI runs (`--case version-mismatch`).
-    let outcome = run_boundary_case(BoundaryCase::VersionMismatch, &python(), None).unwrap();
+    let outcome = run_boundary_case(BoundaryCase::VersionMismatch, &shell(), None).unwrap();
     assert_eq!(outcome.exit_code, 4);
     assert!(
         outcome.diagnostic.contains("protocol"),
@@ -117,7 +104,7 @@ fn boundary_diff_with_zero_mapped_code_still_exits_1() {
     // Review round 1 (critical): the harness must never print DIFF and exit 0.
     // Take a genuinely clean `ok` case (mapped code 0) and record one synthetic
     // difference; the process decision must become 1.
-    let outcome = run_boundary_case(BoundaryCase::Ok, &python(), None).unwrap();
+    let outcome = run_boundary_case(BoundaryCase::Ok, &shell(), None).unwrap();
     assert_eq!(outcome.exit_code, 0);
     let mut report = DiffReport::new("boundary", BoundaryCase::Ok.as_str());
     assert!(report.is_clean());
@@ -187,13 +174,13 @@ fn media_golden_replay_python_and_rust_agree() {
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&out_dir);
-    let outcome = run_media_replay(&golden, &fixtures_dir(), &python(), &out_dir).unwrap();
+    let outcome = run_media_replay(&golden, &fixtures_dir(), &shell(), &out_dir).unwrap();
     assert!(
         outcome.report.is_clean(),
         "{}",
         outcome.report.render()
     );
-    assert_eq!(outcome.python_frames.len(), 4, "3 progress + 1 result frame");
+    assert_eq!(outcome.golden_frames.len(), 4, "3 progress + 1 result frame");
     assert_eq!(outcome.rust_data, golden["expected_data"]);
     assert_eq!(outcome.rust_jsonl.len(), 3);
     for (line, expected) in outcome.rust_jsonl.iter().zip(golden["expected_progress"].as_array().unwrap()) {

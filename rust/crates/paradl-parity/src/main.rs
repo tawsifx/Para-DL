@@ -1,9 +1,9 @@
 //! CLI for the three-lane differential harness.
 //!
 //! ```text
-//! paradl-parity boundary --case version-mismatch --worker <python>
+//! paradl-parity boundary --case version-mismatch [--worker <sh>]
 //! paradl-parity non-media [--worktree <path>]
-//! paradl-parity media [--python <path>]
+//! paradl-parity media [--worker <sh>]
 //! paradl-parity all
 //! ```
 //!
@@ -19,7 +19,6 @@ use paradl_parity::{
     run_full_nonmedia_gate, run_media_replay,
 };
 use paradl_parity::diff::Difference;
-use paradl_parity::media::find_media_python;
 
 fn worktree() -> PathBuf {
     if let Ok(value) = std::env::var("PARADL_WORKTREE") {
@@ -31,8 +30,8 @@ fn worktree() -> PathBuf {
         .unwrap_or_else(|_| PathBuf::from("."))
 }
 
-fn python_path() -> PathBuf {
-    find_media_python(Some(&worktree().join(".venv/bin/python")))
+fn default_shell() -> PathBuf {
+    PathBuf::from("sh")
 }
 
 fn flag(args: &[String], name: &str) -> Option<String> {
@@ -60,7 +59,7 @@ fn run_boundary(args: &[String]) -> i32 {
     };
     let worker = flag(args, "--worker")
         .map(PathBuf::from)
-        .unwrap_or_else(python_path);
+        .unwrap_or_else(default_shell);
     let protocol = flag(args, "--protocol");
     match run_boundary_case(case, &worker, protocol.as_deref()) {
         Ok(outcome) => {
@@ -112,9 +111,9 @@ fn run_nonmedia(args: &[String]) -> i32 {
 fn run_media(args: &[String]) -> i32 {
     let root = worktree();
     let fixtures = root.join("rust/crates/paradl-parity/fixtures");
-    let python = flag(args, "--python")
+    let worker = flag(args, "--worker")
         .map(PathBuf::from)
-        .unwrap_or_else(python_path);
+        .unwrap_or_else(default_shell);
     let Ok(golden_text) = std::fs::read_to_string(fixtures.join("ytdlp_j_golden.json")) else {
         eprintln!("missing golden fixture");
         return 1;
@@ -124,7 +123,7 @@ fn run_media(args: &[String]) -> i32 {
         return 1;
     };
     let out_dir = std::env::temp_dir().join(format!("paradl-parity-media-cli-{}", std::process::id()));
-    match run_media_replay(&golden, &fixtures, &python, &out_dir) {
+    match run_media_replay(&golden, &fixtures, &worker, &out_dir) {
         Ok(outcome) => {
             print!("{}", outcome.report.render());
             println!("  startup_ms={} (diagnostic only)", outcome.startup_millis);
@@ -139,9 +138,9 @@ fn run_media(args: &[String]) -> i32 {
 
 fn usage() {
     eprintln!("usage: paradl-parity <boundary|non-media|media|all> [options]");
-    eprintln!("  boundary --case <ok|error|unsupported|malformed|version-mismatch> --worker <python>");
+    eprintln!("  boundary --case <ok|error|unsupported|malformed|version-mismatch> [--worker <sh>]");
     eprintln!("  non-media [--worktree <path>]");
-    eprintln!("  media [--python <path>]");
+    eprintln!("  media [--worker <sh>]");
 }
 
 fn main() {

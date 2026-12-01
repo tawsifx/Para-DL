@@ -22,7 +22,7 @@ impl MediaRoute {
         self == Self::Direct
     }
 
-    /// Whether this route is handled by the Python worker.
+    /// Whether this route is handled by the `yt-dlp-rs` media worker.
     pub fn is_managed(self) -> bool {
         self == Self::Managed
     }

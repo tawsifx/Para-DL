@@ -16,6 +16,7 @@ paradl-core = { path = "../paradl-core" }
 paradl-net = { path = "../paradl-net" }
 paradl-engine = { path = "../paradl-engine" }
 paradl-postproc = { path = "../paradl-postproc" }
+paradl-watchdog = { path = "../paradl-watchdog" }
 tokio.workspace = true
 async-trait.workspace = true
 tempfile.workspace = true

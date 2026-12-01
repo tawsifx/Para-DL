@@ -1,7 +1,7 @@
 //! End-to-end tests against a stub one-shot worker launched with `sh -c`.
 //!
 //! The stub emits canned protocol frames on stdout, exactly like the real
-//! `python -m paradl_media` worker, so the Rust client is exercised at the
+//! `yt-dlp-rs --paradl-worker` worker, so the Rust client is exercised at the
 //! process boundary (spawn, stdin request, stdout parsing, error mapping).
 
 use std::path::PathBuf;

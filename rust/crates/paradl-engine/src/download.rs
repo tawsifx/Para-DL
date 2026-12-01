@@ -522,23 +522,40 @@ async fn worker(shared: Arc<Shared>, w: WorkerId, assignment: Assignment) -> Wor
             Ok(Err(e)) => {
                 retries += 1;
                 if retries > MAX_RETRIES {
+                    if shared.uris.len() > 1 {
+                        shared.uris.mark_failed(&uri);
+                        if !shared.uris.all_failed() {
+                            return WorkerEnd::NeedWork;
+                        }
+                    }
                     return WorkerEnd::Failed(e.to_string());
                 }
+                tokio::time::sleep(Duration::from_millis(50 * (1_u64 << (retries - 1).min(4)))).await;
                 continue;
             }
             Err(_) => {
                 retries += 1;
                 if retries > MAX_RETRIES {
+                    if shared.uris.len() > 1 {
+                        shared.uris.mark_failed(&uri);
+                        if !shared.uris.all_failed() {
+                            return WorkerEnd::NeedWork;
+                        }
+                    }
                     return WorkerEnd::Failed("connect timeout".into());
                 }
+                tokio::time::sleep(Duration::from_millis(50 * (1_u64 << (retries - 1).min(4)))).await;
                 continue;
             }
         };
 
-        if resp.status().is_server_error() {
-            // Mirror failover: a failing primary/mirror is removed from the rotation and
-            // every worker immediately re-requests from a healthy URI at its committed
-            // offset. If every URI is down, fail the download (generic-failure parity).
+        if resp.status().is_server_error()
+            || (shared.uris.len() > 1
+                && matches!(resp.status(), StatusCode::TOO_MANY_REQUESTS | StatusCode::NOT_FOUND))
+        {
+            // Mirror failover: a failing/throttled/missing primary or mirror is removed from
+            // rotation and every worker immediately re-requests from a healthy URI at its
+            // committed offset. If every URI is down, fail the download.
             shared.uris.mark_failed(&uri);
             if shared.uris.all_failed() {
                 return WorkerEnd::Failed(format!("HTTP {} from all URIs", resp.status().as_u16()));

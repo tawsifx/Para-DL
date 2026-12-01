@@ -1,8 +1,9 @@
-//! Boundary lane: a stub Python worker emits canned frames and the **real**
-//! Rust media bridge parses, re-emits, maps exit codes, and fails closed.
+//! Boundary lane: a POSIX `sh` stub worker emits canned frames and the
+//! **real** Rust media bridge parses, re-emits, maps exit codes, and fails
+//! closed.
 //!
-//! No extractor logic and no live network are involved. The stub is launched
-//! through [`WorkerLaunch::new`] so the exact production path in
+//! No Python, no extractor logic, and no live network are involved. The stub is
+//! launched through [`WorkerLaunch::new`] so the exact production path in
 //! `paradl-media` (handshake, correlation, single-emitter JSONL, `error.kind`
 //! mapping) is exercised. The "version-mismatch" case is the negative test
 //! referenced by CI and must exit `4`.
@@ -78,7 +79,22 @@ pub struct BoundaryOutcome {
     pub caps: Vec<String>,
 }
 
-/// Generate a Python stub that reads one request line and replays `frames`,
+fn sh_single_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\\''"))
+}
+
+fn with_request_id_placeholder(frame: &Value) -> String {
+    let mut frame = frame.clone();
+    if let Some(obj) = frame.as_object_mut() {
+        obj.insert(
+            "request_id".to_owned(),
+            Value::String("__PARADL_REQ_ID__".to_owned()),
+        );
+    }
+    serde_json::to_string(&frame).expect("frame is serializable")
+}
+
+/// Generate a POSIX `sh` stub that reads one request line and replays `frames`,
 /// substituting the bridge-generated `request_id` into every frame.
 ///
 /// The `claims` sub-op (which the bridge always issues before `resolve` /
@@ -89,40 +105,46 @@ pub struct BoundaryOutcome {
 /// The returned script is reused by the media lane to replay golden frames
 /// through the same bridge path.
 pub fn frames_worker_script(frames: &[Value], protocol: &str, versions: &WorkerVersions) -> String {
-    let frames_json = serde_json::to_string(frames).expect("frames are serializable");
-    let claims_json = serde_json::to_string(&[json!({
+    let claims_frame = json!({
         "protocol": protocol,
+        "request_id": "__PARADL_REQ_ID__",
         "frame": "result",
         "ok": true,
         "versions": versions,
         "caps": [],
         "data": {"claims": true},
-    })])
-    .expect("claims frame is serializable");
-    // Rust's `{:?}` escapes a string into a double-quoted literal that Python
-    // parses identically; `json.loads` then restores true/null safely.
-    format!(
-        "import json,sys\n\
-         request=json.loads(sys.stdin.readline() or '{{}}')\n\
-         rid=request.get('request_id','unknown')\n\
-         if request.get('op')=='claims':\n\
-         \x20   frames=json.loads({claims_json:?})\n\
-         else:\n\
-         \x20   frames=json.loads({frames_json:?})\n\
-         for frame in frames:\n\
-         \x20   frame=dict(frame); frame['request_id']=rid\n\
-         \x20   sys.stdout.write(json.dumps(frame,separators=(',',':'))+'\\n'); sys.stdout.flush()\n"
-    )
+    });
+    let claims_json = serde_json::to_string(&claims_frame).expect("claims frame is serializable");
+
+    let mut script = String::from(
+        "read -r req || exit 0\n\
+         rid=$(printf '%s' \"$req\" | sed -n 's/.*\"request_id\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p')\n\
+         [ -z \"$rid\" ] && rid=\"unknown\"\n\
+         op=$(printf '%s' \"$req\" | sed -n 's/.*\"op\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p')\n\
+         emit() {\n\
+         \x20 printf '%s\\n' \"$1\" | sed \"s/__PARADL_REQ_ID__/$rid/g\"\n\
+         }\n\
+         if [ \"$op\" = \"claims\" ]; then\n",
+    );
+    script.push_str(&format!("  emit {}\n", sh_single_quote(&claims_json)));
+    script.push_str("else\n");
+    if frames.is_empty() {
+        script.push_str("  :\n");
+    } else {
+        for frame in frames {
+            let line = with_request_id_placeholder(frame);
+            script.push_str(&format!("  emit {}\n", sh_single_quote(&line)));
+        }
+    }
+    script.push_str("fi\n");
+    script
 }
 
-/// Generate a Python stub that writes raw (possibly non-JSON) stdout lines.
+/// Generate a POSIX `sh` stub that writes raw (possibly non-JSON) stdout lines.
 fn raw_worker_script(lines: &[&str]) -> String {
-    let mut script = String::from("import sys\n");
+    let mut script = String::new();
     for line in lines {
-        script.push_str(&format!(
-            "sys.stdout.write({:?}+'\\n'); sys.stdout.flush()\n",
-            line
-        ));
+        script.push_str(&format!("printf '%s\\n' {}\n", sh_single_quote(line)));
     }
     script
 }
@@ -146,7 +168,7 @@ fn progress_frame(protocol: &str, downloaded: u64, total: u64, speed: f64, eta: 
     })
 }
 
-/// Run one boundary case against the stub worker launched by `worker_python`.
+/// Run one boundary case against the stub worker launched by `worker_shell`.
 ///
 /// `protocol_override` replaces the protocol string on emitted frames; when it
 /// is `None`, cases use `paradl-media/1` except `VersionMismatch`, which uses
@@ -156,13 +178,13 @@ fn progress_frame(protocol: &str, downloaded: u64, total: u64, speed: f64, eta: 
 /// use std::path::Path;
 /// use paradl_parity::{BoundaryCase, run_boundary_case};
 /// let outcome = run_boundary_case(
-///     BoundaryCase::VersionMismatch, Path::new("python3"), None,
+///     BoundaryCase::VersionMismatch, Path::new("sh"), None,
 /// ).unwrap();
 /// assert_eq!(outcome.exit_code, 4);
 /// ```
 pub fn run_boundary_case(
     case: BoundaryCase,
-    worker_python: &Path,
+    worker_shell: &Path,
     protocol_override: Option<&str>,
 ) -> Result<BoundaryOutcome, Error> {
     let default_protocol = match case {
@@ -235,7 +257,7 @@ pub fn run_boundary_case(
         .enable_all()
         .build()?;
     let (result, jsonl_lines) = runtime.block_on(async {
-        let launch = WorkerLaunch::new(worker_python, ["-c".to_owned(), script]);
+        let launch = WorkerLaunch::new(worker_shell, ["-c".to_owned(), script]);
         let resolver = WorkerMediaResolver::with_launch(launch);
         let mut jsonl_lines = Vec::new();
         let mut sink = |line: &str| jsonl_lines.push(line.to_owned());
