@@ -15,7 +15,7 @@
 //! use paradl_cli::{Cli, ParseOutcome, VERSION_TEXT};
 //! let outcome = Cli::parse_command_line(vec!["--version".into()]).unwrap();
 //! assert!(matches!(outcome, ParseOutcome::Version));
-//! assert_eq!(VERSION_TEXT, "parallel-dl (paradl) v1.1.0\n");
+//! assert_eq!(VERSION_TEXT, "parallel-dl (paradl) v1.2.0\n");
 //! ```
 
 use clap::error::{ContextKind, ContextValue, ErrorKind};

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.1.0); defaults to current ref"
+        description: "Release tag (e.g. v1.2.0); defaults to current ref"
         required: false
         type: string
 
@@ -25,19 +25,19 @@ jobs:
           - os: macos-latest
             target: aarch64-apple-darwin
             asset_platform: macos-arm64
-            ext: tar.gz
+            pkg: dmg
           - os: macos-latest
             target: x86_64-apple-darwin
             asset_platform: macos-x86_64
-            ext: tar.gz
+            pkg: dmg
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             asset_platform: windows-x86_64
-            ext: zip
+            pkg: exe
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             asset_platform: linux-x86_64
-            ext: tar.gz
+            pkg: tar.gz
 
     steps:
       - uses: actions/checkout@v4
@@ -48,6 +48,7 @@ jobs:
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -60,40 +61,137 @@ jobs:
           workspaces: rust -> target
           key: ${{ matrix.target }}
 
-      - name: Build paradl binary
+      - name: Build paradl CLI & GUI binaries
         working-directory: rust
-        run: cargo build --release --features media --bin paradl --target ${{ matrix.target }}
+        run: |
+          cargo build --release --features media --bin paradl --target ${{ matrix.target }}
+          cargo build --release -p paradl-gui --bin paradl-gui --target ${{ matrix.target }}
 
-      - name: Package Unix archive
-        if: matrix.ext == 'tar.gz'
+      - name: Package macOS .dmg (GUI .app + bundled CLI)
+        if: matrix.pkg == 'dmg'
+        shell: bash
+        run: |
+          TAG="${{ steps.tag.outputs.tag }}"
+          VER="${{ steps.tag.outputs.version }}"
+          ASSET="paradl-${TAG}-${{ matrix.asset_platform }}.dmg"
+          STAGE="dist/dmg-stage"
+          APP="$STAGE/paraDL.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$STAGE/cli" "dist"
+
+          cp "rust/target/${{ matrix.target }}/release/paradl-gui" "$APP/Contents/MacOS/paraDL"
+          cp "rust/target/${{ matrix.target }}/release/paradl" "$APP/Contents/MacOS/paradl"
+          chmod +x "$APP/Contents/MacOS/paraDL" "$APP/Contents/MacOS/paradl"
+          ln -s paradl "$APP/Contents/MacOS/parallel-dl"
+
+          cat > "$APP/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>paraDL</string>
+            <key>CFBundleDisplayName</key><string>paraDL</string>
+            <key>CFBundleIdentifier</key><string>dev.paradl.app</string>
+            <key>CFBundleVersion</key><string>${VER}</string>
+            <key>CFBundleShortVersionString</key><string>${VER}</string>
+            <key>CFBundleExecutable</key><string>paraDL</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          PLIST
+
+          cp "rust/target/${{ matrix.target }}/release/paradl" "$STAGE/cli/paradl"
+          chmod +x "$STAGE/cli/paradl"
+          ln -s paradl "$STAGE/cli/parallel-dl"
+          cat > "$STAGE/cli/Install CLI.command" <<'CMD'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          DIR="$(cd "$(dirname "$0")" && pwd)"
+          mkdir -p "$HOME/.local/bin"
+          ln -sfn "/Applications/paraDL.app/Contents/MacOS/paradl" "$HOME/.local/bin/paradl" 2>/dev/null || cp "$DIR/paradl" "$HOME/.local/bin/paradl"
+          ln -sfn "$HOME/.local/bin/paradl" "$HOME/.local/bin/parallel-dl"
+          echo "Installed paradl and parallel-dl to $HOME/.local/bin"
+          echo "Make sure $HOME/.local/bin is in your PATH."
+          CMD
+          chmod +x "$STAGE/cli/Install CLI.command"
+          ln -s /Applications "$STAGE/Applications"
+
+          hdiutil create -volname "paraDL ${TAG}" -srcfolder "$STAGE" -ov -format UDZO "dist/${ASSET}"
+
+      - name: Package Windows .exe installer & .zip (GUI + bundled CLI)
+        if: matrix.pkg == 'exe'
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.tag.outputs.tag }}"
+          $exeAsset = "paradl-$tag-${{ matrix.asset_platform }}.exe"
+          $zipAsset = "paradl-$tag-${{ matrix.asset_platform }}.zip"
+          $stage = "dist/stage"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+
+          Copy-Item "rust/target/${{ matrix.target }}/release/paradl-gui.exe" "$stage/paraDL.exe"
+          Copy-Item "rust/target/${{ matrix.target }}/release/paradl.exe" "$stage/paradl.exe"
+          Copy-Item "$stage/paradl.exe" "$stage/parallel-dl.exe"
+
+          Compress-Archive -Path "$stage/paraDL.exe", "$stage/paradl.exe", "$stage/parallel-dl.exe" -DestinationPath "dist/$zipAsset" -Force
+
+          $nsi = @"
+          !include "MUI2.nsh"
+          Name "paraDL $tag"
+          OutFile "dist\$exeAsset"
+          InstallDir "`$LOCALAPPDATA\Programs\paraDL"
+          RequestExecutionLevel user
+          !insertmacro MUI_PAGE_DIRECTORY
+          !insertmacro MUI_PAGE_INSTFILES
+          !insertmacro MUI_LANGUAGE "English"
+
+          Section "paraDL GUI & CLI"
+            SetOutPath "`$INSTDIR"
+            File "$stage\paraDL.exe"
+            File "$stage\paradl.exe"
+            File "$stage\parallel-dl.exe"
+            CreateDirectory "`$SMPROGRAMS\paraDL"
+            CreateShortcut "`$SMPROGRAMS\paraDL\paraDL.lnk" "`$INSTDIR\paraDL.exe"
+            CreateShortcut "`$DESKTOP\paraDL.lnk" "`$INSTDIR\paraDL.exe"
+            WriteUninstaller "`$INSTDIR\Uninstall.exe"
+            nsExec::ExecToLog 'powershell -NoProfile -Command "[Environment]::SetEnvironmentVariable(\"Path\", ([Environment]::GetEnvironmentVariable(\"Path\", \"User\") + \";$INSTDIR\").Trim(\";\"), \"User\")"'
+          SectionEnd
+
+          Section "Uninstall"
+            Delete "`$INSTDIR\paraDL.exe"
+            Delete "`$INSTDIR\paradl.exe"
+            Delete "`$INSTDIR\parallel-dl.exe"
+            Delete "`$INSTDIR\Uninstall.exe"
+            Delete "`$SMPROGRAMS\paraDL\paraDL.lnk"
+            RMDir "`$SMPROGRAMS\paraDL"
+            Delete "`$DESKTOP\paraDL.lnk"
+            RMDir "`$INSTDIR"
+          SectionEnd
+          "@
+          Set-Content -Path "installer.nsi" -Value $nsi -Encoding UTF8
+          & "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
+
+      - name: Package Linux .tar.gz (GUI + bundled CLI)
+        if: matrix.pkg == 'tar.gz'
         shell: bash
         run: |
           ASSET="paradl-${{ steps.tag.outputs.tag }}-${{ matrix.asset_platform }}.tar.gz"
           STAGE="dist/stage"
           mkdir -p "$STAGE"
+          cp "rust/target/${{ matrix.target }}/release/paradl-gui" "$STAGE/paradl-gui"
           cp "rust/target/${{ matrix.target }}/release/paradl" "$STAGE/paradl"
-          chmod +x "$STAGE/paradl"
+          chmod +x "$STAGE/paradl-gui" "$STAGE/paradl"
           ln -s paradl "$STAGE/parallel-dl"
-          tar -C "$STAGE" -czf "dist/${ASSET}" paradl parallel-dl
-          echo "ASSET_NAME=${ASSET}" >> "$GITHUB_ENV"
+          tar -C "$STAGE" -czf "dist/${ASSET}" paradl-gui paradl parallel-dl
 
-      - name: Package Windows archive
-        if: matrix.ext == 'zip'
-        shell: pwsh
-        run: |
-          $asset = "paradl-${{ steps.tag.outputs.tag }}-${{ matrix.asset_platform }}.zip"
-          $stage = "dist/stage"
-          New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item "rust/target/${{ matrix.target }}/release/paradl.exe" "$stage/paradl.exe"
-          Copy-Item "$stage/paradl.exe" "$stage/parallel-dl.exe"
-          Compress-Archive -Path "$stage/paradl.exe", "$stage/parallel-dl.exe" -DestinationPath "dist/$asset" -Force
-          "ASSET_NAME=$asset" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-
-      - name: Upload build artifact
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: dist-${{ matrix.asset_platform }}
-          path: dist/${{ env.ASSET_NAME }}
+          path: |
+            dist/paradl-*.dmg
+            dist/paradl-*.exe
+            dist/paradl-*.zip
+            dist/paradl-*.tar.gz
           if-no-files-found: error
 
   release:

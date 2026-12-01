@@ -41,7 +41,7 @@
       </nav>
 
       <div class="header-meta">
-        <a href="#downloads" class="version-pill">v1.1.0</a>
+        <a href="#downloads" class="version-pill">v1.2.0</a>
       </div>
     </div>
   </header>
@@ -50,9 +50,9 @@
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <h1>Saturate the pipe.<br />Lock the checksum.</h1>
+          <h1>Desktop download manager.<br />16-channel Rust engine.</h1>
           <p class="lead">
-            <code>paraDL</code> (invoked as <code>paradl</code> or <code>parallel-dl</code>) is a single pure-Rust binary that splits HTTP(S) transfers across 16 parallel range channels, recycles throttled sockets in-process with an adaptive p90 watchdog, and verifies SHA-256 digests before touching disk.
+            <code>paraDL</code> is a GUI-first download manager with a bundled CLI (<code>paradl</code> / <code>parallel-dl</code>). Download the native <code>.dmg</code> or <code>.exe</code> to get both the Ghibli-inspired desktop app and the full 16-channel command-line engine—with adaptive p90 watchdog recovery and SHA-256 verification.
           </p>
 
           <div class="install-panel" aria-label="Quick install">
@@ -72,12 +72,12 @@
           </div>
 
           <div class="hero-actions">
-            <a href="#downloads" class="btn-primary">
-              <span>Download v1.1.0</span>
+            <a href="/releases/v1.2.0/paradl-v1.2.0-macos-arm64.dmg" id="hero-primary-dl" class="btn-primary" download>
+              <span id="hero-dl-label">Download paraDL v1.2.0 (.dmg)</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             </a>
-            <a href="/releases/v1.1.0/SHA256SUMS.txt" class="btn-secondary">SHA256SUMS.txt</a>
-            <span class="meta-note">MIT · Rust 1.98+ · Zero Python</span>
+            <a href="#downloads" class="btn-secondary">All Platforms (.exe / .dmg)</a>
+            <span class="meta-note">Includes Desktop GUI + CLI · MIT · Rust 1.98+</span>
           </div>
         </div>
 
@@ -122,8 +122,8 @@
     <section id="downloads" class="section downloads-section">
       <div class="container">
         <div class="section-head">
-          <h2>Release Packages — v1.1.0</h2>
-          <p class="section-sub">Pre-built native binaries hosted directly on Cloudflare Pages and mirrored on <a href="https://github.com/tawsifx/Para-DL/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer">GitHub Releases</a>. Every archive includes both <code>paradl</code> and <code>parallel-dl</code>.</p>
+          <h2>Desktop Packages (GUI + Bundled CLI) — v1.2.0</h2>
+          <p class="section-sub">Every installer includes both the <strong>paraDL Desktop GUI</strong> and the <code>paradl</code> / <code>parallel-dl</code> CLI binaries—hosted on Cloudflare Pages and mirrored on <a href="https://github.com/tawsifx/Para-DL/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</p>
         </div>
 
         <div class="table-wrap">
@@ -131,40 +131,41 @@
             <thead>
               <tr>
                 <th scope="col">Platform</th>
-                <th scope="col">Architecture</th>
-                <th scope="col">Archive</th>
-                <th scope="col">Size</th>
+                <th scope="col">Contents</th>
+                <th scope="col">Package</th>
                 <th scope="col" class="col-action">Action</th>
               </tr>
             </thead>
             <tbody>
+              <tr data-platform="windows-x86_64">
+                <td><strong>Windows 10/11</strong> (x64)</td>
+                <td>Ghibli Desktop GUI (<code>paraDL.exe</code>) + CLI (<code>paradl.exe</code>)</td>
+                <td><code>paradl-v1.2.0-windows-x86_64.exe</code></td>
+                <td class="col-action"><a class="dl-link" href="/releases/v1.2.0/paradl-v1.2.0-windows-x86_64.exe" download>Download .exe</a></td>
+              </tr>
               <tr data-platform="macos-arm64">
-                <td><strong>macOS</strong></td>
-                <td>Apple Silicon (ARM64)</td>
-                <td><code>paradl-v1.1.0-macos-arm64.tar.gz</code></td>
-                <td class="num">4.06 MiB</td>
-                <td class="col-action"><a class="dl-link" href="/releases/v1.1.0/paradl-v1.1.0-macos-arm64.tar.gz" download>Download .tar.gz</a></td>
+                <td><strong>macOS</strong> (Apple Silicon)</td>
+                <td><code>paraDL.app</code> + bundled CLI (<code>Install CLI.command</code>)</td>
+                <td><code>paradl-v1.2.0-macos-arm64.dmg</code></td>
+                <td class="col-action"><a class="dl-link" href="/releases/v1.2.0/paradl-v1.2.0-macos-arm64.dmg" download>Download .dmg</a></td>
               </tr>
               <tr data-platform="macos-x86_64">
-                <td><strong>macOS</strong></td>
-                <td>Intel (x86_64)</td>
-                <td><code>paradl-v1.1.0-macos-x86_64.tar.gz</code></td>
-                <td class="num">4.31 MiB</td>
-                <td class="col-action"><a class="dl-link" href="/releases/v1.1.0/paradl-v1.1.0-macos-x86_64.tar.gz" download>Download .tar.gz</a></td>
+                <td><strong>macOS</strong> (Intel x86_64)</td>
+                <td><code>paraDL.app</code> + bundled CLI (<code>Install CLI.command</code>)</td>
+                <td><code>paradl-v1.2.0-macos-x86_64.dmg</code></td>
+                <td class="col-action"><a class="dl-link" href="/releases/v1.2.0/paradl-v1.2.0-macos-x86_64.dmg" download>Download .dmg</a></td>
               </tr>
-              <tr data-platform="windows-x86_64">
-                <td><strong>Windows 10/11</strong></td>
-                <td>x64 (MSVC)</td>
-                <td><code>paradl-v1.1.0-windows-x86_64.zip</code></td>
-                <td class="num">8.51 MiB</td>
-                <td class="col-action"><a class="dl-link" href="/releases/v1.1.0/paradl-v1.1.0-windows-x86_64.zip" download>Download .zip</a></td>
+              <tr data-platform="windows-zip">
+                <td><strong>Windows Portable</strong> (x64)</td>
+                <td>Portable <code>paraDL.exe</code> + <code>paradl.exe</code></td>
+                <td><code>paradl-v1.2.0-windows-x86_64.zip</code></td>
+                <td class="col-action"><a class="dl-link" href="/releases/v1.2.0/paradl-v1.2.0-windows-x86_64.zip" download>Download .zip</a></td>
               </tr>
               <tr data-platform="linux-x86_64">
-                <td><strong>Linux</strong></td>
-                <td>x86_64 (GNU)</td>
-                <td><code>paradl-v1.1.0-linux-x86_64.tar.gz</code></td>
-                <td class="num">4.54 MiB</td>
-                <td class="col-action"><a class="dl-link" href="/releases/v1.1.0/paradl-v1.1.0-linux-x86_64.tar.gz" download>Download .tar.gz</a></td>
+                <td><strong>Linux</strong> (x86_64 GNU)</td>
+                <td><code>paradl-gui</code> + <code>paradl</code> / <code>parallel-dl</code></td>
+                <td><code>paradl-v1.2.0-linux-x86_64.tar.gz</code></td>
+                <td class="col-action"><a class="dl-link" href="/releases/v1.2.0/paradl-v1.2.0-linux-x86_64.tar.gz" download>Download .tar.gz</a></td>
               </tr>
             </tbody>
           </table>
@@ -173,9 +174,9 @@
         <div class="verify-strip">
           <div class="verify-head">
             <strong>Verify Checksum Integrity</strong>
-            <a href="/releases/v1.1.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">Open SHA256SUMS.txt</a>
+            <a href="/releases/v1.2.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">Open SHA256SUMS.txt</a>
           </div>
-          <pre class="verify-code"><code>curl -sSLO https://paradl.pages.dev/releases/v1.1.0/SHA256SUMS.txt && shasum -a 256 -c SHA256SUMS.txt --ignore-missing</code></pre>
+          <pre class="verify-code"><code>curl -sSLO https://paradl.pages.dev/releases/v1.2.0/SHA256SUMS.txt && shasum -a 256 -c SHA256SUMS.txt --ignore-missing</code></pre>
         </div>
       </div>
     </section>
@@ -243,12 +244,12 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-left">
-        <strong>paraDL v1.1.0</strong>
+        <strong>paraDL v1.2.0</strong>
         <span>MIT License · Built with Rust 1.98+</span>
       </div>
       <div class="footer-links">
-        <a href="/releases/v1.1.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
-        <a href="https://github.com/tawsifx/Para-DL/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer">Release Notes</a>
+        <a href="/releases/v1.2.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
+        <a href="https://github.com/tawsifx/Para-DL/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer">Release Notes</a>
         <a href="https://github.com/tawsifx/Para-DL" target="_blank" rel="noopener noreferrer">GitHub</a>
       </div>
     </div>

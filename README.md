@@ -7,11 +7,11 @@
 [![Platform: macOS | Windows | Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%2010%2F11%20%7C%20Linux-brightgreen.svg)]()
 [![Architecture: x64 & ARM64](https://img.shields.io/badge/arch-x64%20%7C%20ARM64-blue.svg)]()
 
-> **Fast, 16-channel CLI download accelerator in pure Rust** — bypasses ISP throttling with an adaptive anti-throttle watchdog, SHA-256 checksum verification, and native support for GitHub Releases, Hugging Face models, Homebrew, pip, Apple IPSW, and media extraction on macOS, Windows, and Linux.
+> **Fast, GUI-first 16-channel download manager & CLI in pure Rust** — bypasses ISP throttling with an adaptive anti-throttle watchdog, SHA-256 checksum verification, and native support for GitHub Releases, Hugging Face models, Homebrew, pip, Apple IPSW, and media extraction on macOS, Windows, and Linux.
 >
-> **Website & Direct Downloads:** [paradl.pages.dev](https://paradl.pages.dev)
+> **Website & Direct Downloads (`.exe` / `.dmg`):** [paradl.pages.dev](https://paradl.pages.dev)
 
-`parallel-dl` (invokable as `paradl` or `parallel-dl`) is a **single native Rust binary** with **zero Python dependency**. It saturates your connection by splitting HTTP(S) downloads across up to 16 concurrent range channels, then automatically resets throttled flows with an adaptive p90 watchdog. Every file is verified with SHA-256 checksums before it lands on disk.
+`parallel-dl` (`paraDL`) ships as a **Ghibli-inspired Desktop GUI** (`paraDL.app` / `paraDL.exe` / `paradl gui`) with the **`paradl` & `parallel-dl` CLI bundled inside**. Every desktop installer gives you both the visual download manager and the full 16-channel terminal engine with zero Python dependency.
 
 ---
 
@@ -39,16 +39,16 @@
 
 `paradl` and `parallel-dl` are **the same native Rust binary** — no Python runtime, Node.js, or external daemon is required.
 
-### Option 1: Pre-built Release Packages (macOS / Windows / Linux)
+### Option 1: Desktop Installer — GUI + Bundled CLI (macOS / Windows / Linux)
 
-Download the latest binary archive and `SHA256SUMS.txt` from the [**paraDL Website**](https://paradl.pages.dev/#downloads) or [**GitHub Releases**](https://github.com/tawsifx/Para-DL/releases/latest):
+Download the latest `.dmg` or `.exe` package (each includes both the Desktop GUI and the `paradl` / `parallel-dl` CLI) from the [**paraDL Website**](https://paradl.pages.dev/#downloads) or [**GitHub Releases**](https://github.com/tawsifx/Para-DL/releases/latest):
 
-| Platform | Architecture | Asset |
-|----------|--------------|-------|
-| **macOS** | Apple Silicon (ARM64) | `paradl-v*-macos-arm64.tar.gz` |
-| **macOS** | Intel (x86_64) | `paradl-v*-macos-x86_64.tar.gz` |
-| **Windows** | x64 | `paradl-v*-windows-x86_64.zip` |
-| **Linux** | x64 | `paradl-v*-linux-x86_64.tar.gz` |
+| Platform | Architecture | Asset | Contents |
+|----------|--------------|-------|----------|
+| **Windows** | x64 | `paradl-v*-windows-x86_64.exe` | Desktop GUI (`paraDL.exe`) + CLI (`paradl.exe` added to `PATH`) |
+| **macOS** | Apple Silicon (ARM64) | `paradl-v*-macos-arm64.dmg` | `paraDL.app` + bundled CLI (`Install CLI.command`) |
+| **macOS** | Intel (x86_64) | `paradl-v*-macos-x86_64.dmg` | `paraDL.app` + bundled CLI (`Install CLI.command`) |
+| **Linux** | x64 | `paradl-v*-linux-x86_64.tar.gz` | `paradl-gui` + `paradl` / `parallel-dl` |
 
 If you already have `paradl` installed, you can self-update or install from GitHub Releases directly:
 

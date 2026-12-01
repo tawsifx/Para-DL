@@ -2,7 +2,7 @@
   const INSTALL_CMDS = {
     brew: "brew tap tawsifx/tap && brew install parallel-dl",
     self: "paradl install tawsifx/Para-DL",
-    win: "irm https://paradl.pages.dev/releases/v1.1.0/paradl-v1.1.0-windows-x86_64.zip -OutFile paradl.zip",
+    win: "irm https://paradl.pages.dev/releases/v1.2.0/paradl-v1.2.0-windows-x86_64.exe -OutFile paraDL-Setup.exe; .\\paraDL-Setup.exe",
     cargo: "cargo build --release --bin paradl --features media"
   };
 
@@ -102,15 +102,29 @@
     copyWithFeedback(copyRouteBtn, routeCmdEl.textContent);
   });
 
-  // Highlight visitor's OS row in release table
+  // Highlight visitor's OS row and set primary hero download button
   const ua = navigator.userAgent.toLowerCase();
+  const heroDl = document.getElementById("hero-primary-dl");
+  const heroLabel = document.getElementById("hero-dl-label");
   let detected = null;
   if (ua.includes("win")) {
     detected = "windows-x86_64";
+    if (heroDl && heroLabel) {
+      heroDl.href = "/releases/v1.2.0/paradl-v1.2.0-windows-x86_64.exe";
+      heroLabel.textContent = "Download paraDL v1.2.0 (.exe)";
+    }
   } else if (ua.includes("mac")) {
     detected = "macos-arm64";
+    if (heroDl && heroLabel) {
+      heroDl.href = "/releases/v1.2.0/paradl-v1.2.0-macos-arm64.dmg";
+      heroLabel.textContent = "Download paraDL v1.2.0 (.dmg)";
+    }
   } else if (ua.includes("linux")) {
     detected = "linux-x86_64";
+    if (heroDl && heroLabel) {
+      heroDl.href = "/releases/v1.2.0/paradl-v1.2.0-linux-x86_64.tar.gz";
+      heroLabel.textContent = "Download paraDL v1.2.0 (.tar.gz)";
+    }
   }
   if (detected) {
     const row = document.querySelector(`tr[data-platform="${detected}"]`);

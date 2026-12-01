@@ -7,6 +7,20 @@ semantic-versioning policy (framework charter §6). The media protocol version
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+GUI-first desktop release with bundled CLI (`paradl` / `parallel-dl`) and
+Ghibli-inspired Operate-mode UI.
+
+### Added
+
+- **paraDL Desktop GUI (`paradl-gui`, `paradl gui`)**: MisterDownloadManager-inspired
+  high-density download manager with a sunlit Studio Ghibli sky-and-forest design,
+  live SSE progress, 16-channel segment inspector, `p90` watchdog telemetry, and
+  SQLite history ledger.
+- **Bundled `.dmg` and `.exe` installers**: macOS `.dmg` (`paraDL.app` + `cli/`)
+  and Windows `.exe` installer (`paraDL.exe` + `paradl.exe` added to `PATH`).
+
 ## [1.1.0] - 2026-12-02
 
 Pure-Rust media worker cutover, `pip`/`brew` parallel install engines, and
@@ -115,5 +129,6 @@ only the optional media subsystem remains Python.
 - `PYTHONPATH=media .venv/bin/python -m pytest media/tests -q` passes.
 - Both benchmark harnesses exit `0` with retired null+reason results.
 
+[1.2.0]: https://github.com/tawsifx/Para-DL/releases/tag/v1.2.0
 [1.1.0]: https://github.com/tawsifx/Para-DL/releases/tag/v1.1.0
 [1.0.0]: https://github.com/tawsifx/Para-DL/releases/tag/v1.0.0
