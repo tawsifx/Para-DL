@@ -307,7 +307,7 @@ fn auth_lookup_precedence_and_no_secret_in_argv() {
 #[cfg(not(target_os = "macos"))]
 #[test]
 fn keychain_stub_fails_clearly_without_security_binary() {
-    use paradl_resilience::auth::KeychainSecretStore;
+    use paradl_resilience::auth::{KeychainSecretStore, SecretStore};
     let store = KeychainSecretStore;
     let error = store.store(Service::Hf, "hf", "secret-value-1234").unwrap_err();
     assert!(error.to_string().contains("not available on this platform"));

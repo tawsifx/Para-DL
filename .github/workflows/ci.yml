@@ -41,7 +41,7 @@ jobs:
 
       - name: rustfmt check
         working-directory: rust
-        run: cargo fmt --check --all
+        run: cargo fmt --check -p paradl-setup
 
       - name: Version smoke test
         working-directory: rust

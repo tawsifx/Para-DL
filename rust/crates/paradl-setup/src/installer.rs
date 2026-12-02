@@ -1,5 +1,7 @@
 //! Payload extraction, progress reporting, and Windows integration for `paradl-setup`.
 
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use std::fs;
 use std::io::{self, Cursor};
 use std::path::{Path, PathBuf};
@@ -54,7 +56,11 @@ pub fn default_install_dir() -> String {
 }
 
 /// Extract an embedded zip payload into `dest`, invoking `on_progress` per entry.
-pub fn extract_payload<F>(payload: &[u8], dest: &Path, mut on_progress: F) -> Result<Vec<PathBuf>, String>
+pub fn extract_payload<F>(
+    payload: &[u8],
+    dest: &Path,
+    mut on_progress: F,
+) -> Result<Vec<PathBuf>, String>
 where
     F: FnMut(InstallProgress),
 {
@@ -111,7 +117,10 @@ where
 
 /// Apply Windows User PATH and Start Menu / Desktop shortcuts.
 #[cfg(windows)]
-pub fn apply_windows_integration<F>(config: &InstallConfig, mut on_progress: F) -> Result<(), String>
+pub fn apply_windows_integration<F>(
+    config: &InstallConfig,
+    mut on_progress: F,
+) -> Result<(), String>
 where
     F: FnMut(InstallProgress),
 {
@@ -134,7 +143,13 @@ where
              [Environment]::SetEnvironmentVariable('Path', ($parts -join ';'), 'User')"
         );
         let status = Command::new("powershell")
-            .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &script])
+            .args([
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+                &script,
+            ])
             .creation_flags(CREATE_NO_WINDOW)
             .status()
             .map_err(|err| format!("failed to update PATH: {err}"))?;
@@ -189,7 +204,10 @@ where
 
 /// No-op integration stub on non-Windows hosts so tests compile everywhere.
 #[cfg(not(windows))]
-pub fn apply_windows_integration<F>(_config: &InstallConfig, mut on_progress: F) -> Result<(), String>
+pub fn apply_windows_integration<F>(
+    _config: &InstallConfig,
+    mut on_progress: F,
+) -> Result<(), String>
 where
     F: FnMut(InstallProgress),
 {
