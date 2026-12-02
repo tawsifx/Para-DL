@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>paraDL (parallel-dl) — 16-Channel Pure-Rust Download Accelerator</title>
-  <meta name="description" content="Fast, 16-channel CLI download accelerator in pure Rust. Bypass ISP throttling with an adaptive p90 watchdog, SHA-256 verification, and native pip, brew, GitHub, Hugging Face, and yt-dlp-rs routes." />
-  <meta property="og:title" content="paraDL — 16-Channel Pure-Rust Download Accelerator" />
-  <meta property="og:description" content="Saturate your connection with 16 parallel streams, in-process anti-throttle recovery, and cryptographic SHA-256 verification on macOS, Windows, and Linux." />
+  <title>paraDL (parallel-dl) — Desktop Download Manager &amp; 16-Channel Pure-Rust Engine</title>
+  <meta name="description" content="GUI-first desktop download manager with a bundled 16-channel pure-Rust CLI (paradl / parallel-dl). Bypass ISP throttling with an adaptive p90 watchdog, SHA-256 verification, and native pip, brew, GitHub, Hugging Face, and yt-dlp-rs routes." />
+  <meta property="og:title" content="paraDL — Desktop Download Manager &amp; 16-Channel Pure-Rust Engine" />
+  <meta property="og:description" content="Ghibli-inspired desktop app and 16-channel CLI with in-process anti-throttle recovery and cryptographic SHA-256 verification on macOS, Windows, and Linux." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://paradl.pages.dev/" />
-  <meta property="og:image" content="https://paradl.pages.dev/assets/paradl-logo.png" />
+  <meta property="og:image" content="https://paradl.pages.dev/assets/paradl-cover.png" />
   <link rel="canonical" href="https://paradl.pages.dev/" />
-  <link rel="icon" type="image/png" href="/assets/paradl-logo.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -29,6 +30,7 @@
       </a>
 
       <nav class="site-nav" aria-label="Primary">
+        <a href="#desktop-app">Desktop App</a>
         <a href="#downloads">Downloads</a>
         <a href="#routes">Routes</a>
         <a href="#architecture">Architecture</a>
@@ -50,8 +52,18 @@
             <code>paraDL</code> is a GUI-first download manager with a bundled CLI (<code>paradl</code> / <code>parallel-dl</code>). Download the native <code>.dmg</code> or <code>.exe</code> to get both the Ghibli-inspired desktop app and the full 16-channel command-line engine—with adaptive p90 watchdog recovery and SHA-256 verification.
           </p>
 
-          <div class="install-panel" aria-label="Quick install">
-            <div class="install-tabs" role="tablist" aria-label="Installation method">
+          <div class="hero-actions">
+            <a href="/releases/v1.2.0/paradl-v1.2.0-macos-arm64.dmg" id="hero-primary-dl" class="btn-primary" download>
+              <span id="hero-dl-label">Download paraDL v1.2.0 (.dmg)</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </a>
+            <a href="#downloads" class="btn-secondary">All Platforms (.exe / .dmg / .deb)</a>
+            <span class="meta-note">Includes Desktop GUI + Bundled CLI · MIT · Rust 1.98+</span>
+          </div>
+
+          <div class="install-panel install-panel-secondary" aria-label="Optional CLI quick install">
+            <div class="install-tabs" role="tablist" aria-label="CLI installation method">
+              <span class="install-eyebrow">CLI</span>
               <button type="button" role="tab" aria-selected="true" class="tab-btn active" data-install="brew">Homebrew</button>
               <button type="button" role="tab" aria-selected="false" class="tab-btn" data-install="self">paradl install</button>
               <button type="button" role="tab" aria-selected="false" class="tab-btn" data-install="win">Windows</button>
@@ -64,15 +76,6 @@
                 <span>Copy</span>
               </button>
             </div>
-          </div>
-
-          <div class="hero-actions">
-            <a href="/releases/v1.2.0/paradl-v1.2.0-macos-arm64.dmg" id="hero-primary-dl" class="btn-primary" download>
-              <span id="hero-dl-label">Download paraDL v1.2.0 (.dmg)</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            </a>
-            <a href="#downloads" class="btn-secondary">All Platforms (.exe / .dmg)</a>
-            <span class="meta-note">Includes Desktop GUI + CLI · MIT · Rust 1.98+</span>
           </div>
         </div>
 
@@ -111,6 +114,52 @@
             <span class="rack-caption">Interactive simulation of in-process p90 socket cycling</span>
           </div>
         </aside>
+      </div>
+    </section>
+
+    <section id="desktop-app" class="section gui-section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Operate-Mode Desktop App (<code>paraDL.app</code> / <code>paraDL.exe</code>)</h2>
+          <p class="section-sub">Launch the native desktop manager directly from your Applications folder or Start Menu—or run <code>paradl gui</code> from any terminal.</p>
+        </div>
+
+        <div class="gui-window" aria-label="paraDL Desktop GUI overview">
+          <div class="gui-toolbar">
+            <div class="gui-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="gui-urlbar">Paste URL, <code>hf:repo</code>, <code>ipsw:device</code>, <code>pip:pkg</code>, <code>brew:formula</code>, or media link…</div>
+            <div class="gui-badge">16 CH · SSE LIVE</div>
+          </div>
+          <div class="gui-body">
+            <div class="gui-sidebar">
+              <div class="gui-side-group">
+                <span class="gui-side-label">QUEUE</span>
+                <span class="gui-side-item active">All Downloads</span>
+                <span class="gui-side-item">Active · Paused · Finished</span>
+              </div>
+              <div class="gui-side-group">
+                <span class="gui-side-label">CATEGORIES</span>
+                <span class="gui-side-item">Programs &amp; Packages</span>
+                <span class="gui-side-item">AI Models (HF) · Media</span>
+                <span class="gui-side-item">SQLite History Ledger</span>
+              </div>
+            </div>
+            <div class="gui-pillars">
+              <div class="gui-pillar">
+                <strong>Live 16-Channel Transfer Table</strong>
+                <p>Monitor real-time throughput, ETA, and per-segment progress over Server-Sent Events with one-click Pause, Resume, and Open Folder.</p>
+              </div>
+              <div class="gui-pillar">
+                <strong>In-Process p90 Watchdog Inspector</strong>
+                <p>See throttled channels recycle in place without restarting transfers, plus automatic SHA-256 verification before files hit disk.</p>
+              </div>
+              <div class="gui-pillar">
+                <strong>Desktop First, CLI Included</strong>
+                <p>Every <code>.dmg</code>, <code>.exe</code>, and <code>.deb</code> installer ships both the desktop GUI and the <code>paradl</code> / <code>parallel-dl</code> CLI binaries.</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -231,7 +280,7 @@
           </div>
           <div class="spec-item">
             <dt>Offline Package Prefetching</dt>
-            <dd><code>paradl pip</code> and <code>paradl brew</code> resolve transitive dependencies, prefetch verified wheels or bottles across 16 channels, and invoke <code>uv</code> or <code>brew</code> offline.</dd>
+            <dd><code>paradl pip</code> and <code>paradl brew</code> resolve transitive dependencies, prefetch verified wheels or bottles across 16 channels, and invoke <code>uv</code> or <code>brew</code> offline with live progress bars.</dd>
           </div>
           <div class="spec-item">
             <dt>SQLite History &amp; Diagnostics</dt>

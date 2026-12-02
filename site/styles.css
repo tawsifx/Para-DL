@@ -730,6 +730,157 @@ p code, dd code, td code {
   max-width: 60ch;
 }
 
+.install-panel-secondary {
+  margin-top: 1.75rem;
+  margin-bottom: 0;
+}
+
+.install-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--emerald);
+  border-right: 1px solid var(--rack-border);
+  background: #0c0e12;
+}
+
+/* Desktop App GUI Section */
+.gui-window {
+  background: var(--rack);
+  border: 1px solid var(--rack-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 16px 36px -14px rgba(20, 22, 26, 0.25);
+}
+
+.gui-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: #101216;
+  border-bottom: 1px solid var(--rack-border);
+}
+
+.gui-dots {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.gui-dots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rack-border);
+}
+
+.gui-urlbar {
+  flex: 1;
+  background: var(--rack-surface);
+  border: 1px solid var(--rack-border);
+  border-radius: 4px;
+  padding: 0.4rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--rack-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gui-urlbar code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--rack-ink);
+}
+
+.gui-badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--emerald);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 4px;
+  padding: 0.25rem 0.55rem;
+  white-space: nowrap;
+}
+
+.gui-body {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+}
+
+.gui-sidebar {
+  padding: 1.25rem;
+  border-right: 1px solid var(--rack-border);
+  background: #121419;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.gui-side-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.gui-side-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--rack-muted);
+  margin-bottom: 0.15rem;
+}
+
+.gui-side-item {
+  font-size: 0.85rem;
+  color: var(--rack-muted);
+  padding: 0.35rem 0.6rem;
+  border-radius: 4px;
+}
+
+.gui-side-item.active {
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--emerald);
+  font-weight: 600;
+}
+
+.gui-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+
+.gui-pillar strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--rack-ink);
+  margin-bottom: 0.45rem;
+}
+
+.gui-pillar p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--rack-muted);
+  line-height: 1.55;
+}
+
+.gui-pillar code {
+  background: var(--rack-surface);
+  border-color: var(--rack-border);
+  color: var(--rack-ink);
+}
+
 /* Footer */
 .site-footer {
   padding-block: 2.25rem;
@@ -791,6 +942,16 @@ p code, dd code, td code {
     white-space: nowrap;
   }
   .spec-grid {
+    grid-template-columns: 1fr;
+  }
+  .gui-body {
+    grid-template-columns: 1fr;
+  }
+  .gui-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--rack-border);
+  }
+  .gui-pillars {
     grid-template-columns: 1fr;
   }
 }

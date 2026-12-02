@@ -28,8 +28,9 @@ Icon
 *.aria2
 *.part
 
-# Rust / Python build artifacts
+# Rust / Python / Swift build artifacts
 rust/target/
+macos/.build/
 __pycache__/
 *.pyc
 

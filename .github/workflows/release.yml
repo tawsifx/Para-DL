@@ -67,7 +67,17 @@ jobs:
           cargo build --release --features media --bin paradl --target ${{ matrix.target }}
           cargo build --release -p paradl-gui --bin paradl-gui --target ${{ matrix.target }}
 
-      - name: Package macOS .dmg (GUI .app + bundled CLI)
+      - name: Build native SwiftUI macOS app
+        if: matrix.pkg == 'dmg'
+        shell: bash
+        run: |
+          SWIFT_ARCH="arm64"
+          if [[ "${{ matrix.target }}" == "x86_64-apple-darwin" ]]; then
+            SWIFT_ARCH="x86_64"
+          fi
+          swift build --package-path macos -c release --arch "${SWIFT_ARCH}"
+
+      - name: Package macOS .dmg (SwiftUI .app + bundled CLI)
         if: matrix.pkg == 'dmg'
         shell: bash
         run: |
@@ -76,12 +86,29 @@ jobs:
           ASSET="paradl-${TAG}-${{ matrix.asset_platform }}.dmg"
           STAGE="dist/dmg-stage"
           APP="$STAGE/paraDL.app"
+          SWIFT_ARCH="arm64"
+          if [[ "${{ matrix.target }}" == "x86_64-apple-darwin" ]]; then
+            SWIFT_ARCH="x86_64"
+          fi
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$STAGE/cli" "dist"
 
-          cp "rust/target/${{ matrix.target }}/release/paradl-gui" "$APP/Contents/MacOS/paraDL"
+          SWIFT_BIN_DIR="$(swift build --package-path macos -c release --arch "${SWIFT_ARCH}" --show-bin-path)"
+          cp "${SWIFT_BIN_DIR}/ParaDLApp" "$APP/Contents/MacOS/ParaDLApp"
+          cp "rust/target/${{ matrix.target }}/release/paradl-gui" "$APP/Contents/MacOS/paradl-gui"
           cp "rust/target/${{ matrix.target }}/release/paradl" "$APP/Contents/MacOS/paradl"
-          chmod +x "$APP/Contents/MacOS/paraDL" "$APP/Contents/MacOS/paradl"
+          chmod +x "$APP/Contents/MacOS/ParaDLApp" "$APP/Contents/MacOS/paradl-gui" "$APP/Contents/MacOS/paradl"
           ln -s paradl "$APP/Contents/MacOS/parallel-dl"
+
+          cp "site/assets/paradl-logo.png" "$APP/Contents/Resources/paradl-logo.png"
+          ICONSET="$STAGE/AppIcon.iconset"
+          mkdir -p "$ICONSET"
+          for sz in 16 32 128 256 512; do
+            sips -z $sz $sz "site/assets/paradl-logo-1024.png" --out "$ICONSET/icon_${sz}x${sz}.png" >/dev/null
+            double=$((sz * 2))
+            sips -z $double $double "site/assets/paradl-logo-1024.png" --out "$ICONSET/icon_${sz}x${sz}@2x.png" >/dev/null
+          done
+          iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+          rm -rf "$ICONSET"
 
           cat > "$APP/Contents/Info.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
@@ -93,7 +120,8 @@ jobs:
             <key>CFBundleIdentifier</key><string>dev.paradl.app</string>
             <key>CFBundleVersion</key><string>${VER}</string>
             <key>CFBundleShortVersionString</key><string>${VER}</string>
-            <key>CFBundleExecutable</key><string>paraDL</string>
+            <key>CFBundleExecutable</key><string>ParaDLApp</string>
+            <key>CFBundleIconFile</key><string>AppIcon</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>NSHighResolutionCapable</key><true/>
           </dict>
@@ -118,12 +146,7 @@ jobs:
 
           hdiutil create -volname "paraDL ${TAG}" -srcfolder "$STAGE" -ov -format UDZO "dist/${ASSET}"
 
-      - name: Install NSIS on Windows
-        if: matrix.pkg == 'exe'
-        shell: pwsh
-        run: choco install nsis -y --no-progress
-
-      - name: Package Windows .exe installer & .zip (GUI + bundled CLI)
+      - name: Package Windows Ghibli .exe installer & .zip (GUI + bundled CLI)
         if: matrix.pkg == 'exe'
         shell: pwsh
         run: |
@@ -139,41 +162,11 @@ jobs:
 
           Compress-Archive -Path "$stage/paraDL-GUI.exe", "$stage/paradl.exe", "$stage/parallel-dl.exe" -DestinationPath "dist/$zipAsset" -Force
 
-          $nsi = @"
-          !include "MUI2.nsh"
-          Name "paraDL $tag"
-          OutFile "dist\$exeAsset"
-          InstallDir "`$LOCALAPPDATA\Programs\paraDL"
-          RequestExecutionLevel user
-          !insertmacro MUI_PAGE_DIRECTORY
-          !insertmacro MUI_PAGE_INSTFILES
-          !insertmacro MUI_LANGUAGE "English"
-
-          Section "paraDL GUI & CLI"
-            SetOutPath "`$INSTDIR"
-            File "$stage\paraDL-GUI.exe"
-            File "$stage\paradl.exe"
-            File "$stage\parallel-dl.exe"
-            CreateDirectory "`$SMPROGRAMS\paraDL"
-            CreateShortcut "`$SMPROGRAMS\paraDL\paraDL.lnk" "`$INSTDIR\paraDL-GUI.exe"
-            CreateShortcut "`$DESKTOP\paraDL.lnk" "`$INSTDIR\paraDL-GUI.exe"
-            WriteUninstaller "`$INSTDIR\Uninstall.exe"
-            nsExec::ExecToLog 'powershell -NoProfile -Command "[Environment]::SetEnvironmentVariable(\"Path\", ([Environment]::GetEnvironmentVariable(\"Path\", \"User\") + \";$INSTDIR\").Trim(\";\"), \"User\")"'
-          SectionEnd
-
-          Section "Uninstall"
-            Delete "`$INSTDIR\paraDL-GUI.exe"
-            Delete "`$INSTDIR\paradl.exe"
-            Delete "`$INSTDIR\parallel-dl.exe"
-            Delete "`$INSTDIR\Uninstall.exe"
-            Delete "`$SMPROGRAMS\paraDL\paraDL.lnk"
-            RMDir "`$SMPROGRAMS\paraDL"
-            Delete "`$DESKTOP\paraDL.lnk"
-            RMDir "`$INSTDIR"
-          SectionEnd
-          "@
-          Set-Content -Path "installer.nsi" -Value $nsi -Encoding UTF8
-          & "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
+          $env:PARADL_SETUP_PAYLOAD = (Resolve-Path "dist/$zipAsset").Path
+          Push-Location rust
+          cargo build --release -p paradl-setup --bin paradl-setup --target ${{ matrix.target }}
+          Pop-Location
+          Copy-Item "rust/target/${{ matrix.target }}/release/paradl-setup.exe" "dist/$exeAsset"
 
       - name: Package Linux .tar.gz & .deb (GUI + bundled CLI)
         if: matrix.pkg == 'tar.gz'

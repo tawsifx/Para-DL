@@ -16,11 +16,11 @@ Developers, CLI power users, and AI/ML engineers on macOS (Apple Silicon & Intel
 
 ## Product Purpose
 
-Provide the official home and distribution hub for `paraDL` (`paradl` / `parallel-dl` v1.1.0): explain its 16-channel parallel transfer engine and anti-throttle watchdog, document quickstart commands, and host direct, SHA-256-verified binary downloads (`v1.1.0` archives + `SHA256SUMS.txt`) alongside Homebrew and `paradl install` instructions.
+Provide the official home and distribution hub for `paraDL` (`paradl` / `parallel-dl` v1.2.0): explain its GUI-first desktop app (`paraDL.app` / `paraDL.exe` / `paradl-gui`), 16-channel parallel transfer engine, and anti-throttle watchdog, document quickstart commands, and host direct, SHA-256-verified binary downloads (`v1.2.0` `.dmg`, `.exe`, `.zip`, `.deb`, `.tar.gz` + `SHA256SUMS.txt`) alongside Homebrew and `paradl install` instructions.
 
 ## Positioning
 
-A single pure-Rust native binary (`paradl` / `parallel-dl`) with zero Python or Node runtime dependency, combining 16-channel HTTP(S) range splitting, an in-process adaptive p90 anti-throttle watchdog (no daemon restarts), cryptographic SHA-256 verification before landing on disk, and native `pip`/`brew`/GitHub/Hugging Face/IPSW/`yt-dlp-rs` routes.
+A GUI-first desktop download manager with a bundled pure-Rust native CLI (`paradl` / `parallel-dl`) and zero Python or Node runtime dependency, combining 16-channel HTTP(S) range splitting, an in-process adaptive p90 anti-throttle watchdog (no daemon restarts), cryptographic SHA-256 verification before landing on disk, and native `pip`/`brew`/GitHub/Hugging Face/IPSW/`yt-dlp-rs` routes with live progress bars.
 
 ## Operating Context
 
@@ -29,8 +29,8 @@ Visitors arrive from GitHub, search engines, or developer referrals looking to e
 ## Capabilities and Constraints
 
 - Static site under `site/` (or `web/`) deployed to Cloudflare Pages (`paradl.pages.dev`).
-- Hosts the real `v1.1.0` release archives (`macos-arm64`, `macos-x86_64`, `windows-x86_64`, `linux-x86_64`) and `SHA256SUMS.txt` directly under `/releases/v1.1.0/` (note: Cloudflare Pages has a 25 MiB per-file limit — verify asset sizes before deploying; if any archive exceeds 25 MiB, link or redirect cleanly or verify exact sizes).
-- No fabricated testimonials, benchmarks, or user counts; only state verified facts from the repository (`v1.1.0`, Rust 1.98+, MIT license, 16 channels, pure-Rust `yt-dlp-rs` media worker).
+- Hosts the real `v1.2.0` release packages (`macos-arm64`, `macos-x86_64`, `windows-x86_64`, `linux-x86_64`) and `SHA256SUMS.txt` directly under `/releases/v1.2.0/` (note: Cloudflare Pages has a 25 MiB per-file limit — verify asset sizes before deploying; if any archive exceeds 25 MiB, link or redirect cleanly or verify exact sizes).
+- No fabricated testimonials, benchmarks, or user counts; only state verified facts from the repository (`v1.2.0`, Rust 1.98+, MIT license, 16 channels, pure-Rust `yt-dlp-rs` media worker).
 
 ## Brand Commitments
 

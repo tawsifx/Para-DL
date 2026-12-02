@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use paradl_core::{Error, ExitCode};
+use paradl_engine::{Snapshot, State};
 use paradl_net::routing::{ResolveContext, ResolvedAsset, TargetResolver};
 use paradl_net::sites::brew::BrewResolver;
 
@@ -143,6 +144,59 @@ fn pour(ctx: &PackageContext, args: &[&str]) -> Result<InstallOutcome, Error> {
     })
 }
 
+async fn pour_with_progress(
+    ctx: &PackageContext,
+    args: &[&str],
+    title: &str,
+) -> Result<InstallOutcome, Error> {
+    let Some(factory) = &ctx.sink_factory else {
+        return pour(ctx, args);
+    };
+    let mut sink = factory(title, None);
+    let active = Snapshot {
+        state: State::Downloading,
+        downloaded: 0,
+        total: None,
+        speed_bps: 0,
+        connections: 1,
+        error: None,
+        path: None,
+    };
+    sink.on_progress(&active);
+
+    let owned_ctx = ctx.clone();
+    let owned_args: Vec<String> = args.iter().map(|arg| (*arg).to_owned()).collect();
+    let mut handle = tokio::task::spawn_blocking(move || {
+        let refs: Vec<&str> = owned_args.iter().map(String::as_str).collect();
+        pour(&owned_ctx, &refs)
+    });
+
+    let mut tick = tokio::time::interval(Duration::from_millis(500));
+    tick.tick().await;
+    let outcome = loop {
+        tokio::select! {
+            res = &mut handle => {
+                break res.map_err(|error| Error::failure(format!("brew task failed: {error}")))?;
+            }
+            _ = tick.tick() => {
+                sink.on_progress(&active);
+            }
+        }
+    };
+    if outcome.is_ok() {
+        sink.on_progress(&Snapshot {
+            state: State::Done,
+            downloaded: 1,
+            total: Some(1),
+            speed_bps: 0,
+            connections: 1,
+            error: None,
+            path: None,
+        });
+    }
+    outcome
+}
+
 /// Prefetch the bottle (and missing dependency bottles) into Homebrew's cache,
 /// then pour the formula non-interactively.
 pub async fn brew_install(
@@ -153,8 +207,8 @@ pub async fn brew_install(
     // `brew update` and no-formula `brew upgrade` have no bottle to prefetch.
     if formula.trim().is_empty() {
         return match action {
-            BrewAction::Update => pour(ctx, &["update"]),
-            BrewAction::Upgrade => pour(ctx, &["upgrade"]),
+            BrewAction::Update => pour_with_progress(ctx, &["update"], "brew update").await,
+            BrewAction::Upgrade => pour_with_progress(ctx, &["upgrade"], "brew upgrade").await,
             BrewAction::Install => Err(Error::usage("brew install requires a formula")),
         };
     }
@@ -192,7 +246,8 @@ pub async fn brew_install(
         BrewAction::Upgrade => vec!["upgrade", formula],
         BrewAction::Update => vec!["update"],
     };
-    let mut outcome = pour(ctx, &args)?;
+    let title = format!("brew {} {formula}", args[0]);
+    let mut outcome = pour_with_progress(ctx, &args, &title).await?;
     outcome.file_path = Some(cache_path);
     Ok(outcome)
 }
@@ -359,6 +414,7 @@ mod tests {
             doh_endpoint: None,
             connections: 16,
             downloader,
+            sink_factory: None,
         }
     }
 
@@ -475,5 +531,61 @@ mod tests {
         )
         .await;
         assert!(matches!(result, Err(Error::MissingDependency(_))), "{result:?}");
+    }
+
+    struct RecordingSink {
+        title: String,
+        events: Arc<Mutex<Vec<(String, Option<u64>, u64)>>>,
+    }
+
+    impl paradl_engine::ProgressSink for RecordingSink {
+        fn on_progress(&mut self, snapshot: &paradl_engine::Snapshot) {
+            self.events
+                .lock()
+                .unwrap()
+                .push((self.title.clone(), snapshot.total, snapshot.downloaded));
+        }
+    }
+
+    #[tokio::test]
+    async fn brew_upgrade_and_update_emit_progress_when_sink_factory_set() {
+        let events: Arc<Mutex<Vec<(String, Option<u64>, u64)>>> =
+            Arc::new(Mutex::new(Vec::new()));
+        let events_for_factory = Arc::clone(&events);
+        let sink_factory: crate::ProgressSinkFactory = Arc::new(move |title, _total| {
+            Box::new(RecordingSink {
+                title: title.to_owned(),
+                events: Arc::clone(&events_for_factory),
+            })
+        });
+
+        let runner = Arc::new(
+            ScriptedRunner::default()
+                .respond("brew upgrade", 0, "")
+                .respond("brew update", 0, ""),
+        );
+        let mut ctx = context(runner, Arc::new(ScriptedDownloader::default()));
+        ctx.sink_factory = Some(sink_factory);
+
+        brew_install(&ctx, "", BrewAction::Upgrade)
+            .await
+            .expect("brew upgrade succeeds");
+        brew_install(&ctx, "", BrewAction::Update)
+            .await
+            .expect("brew update succeeds");
+
+        let recorded = events.lock().unwrap();
+        assert!(
+            recorded.iter().any(|(title, total, down)| title == "brew upgrade" && total.is_none() && *down == 0),
+            "expected initial indeterminate progress for brew upgrade: {recorded:?}"
+        );
+        assert!(
+            recorded.iter().any(|(title, total, down)| title == "brew upgrade" && *total == Some(1) && *down == 1),
+            "expected completion progress for brew upgrade: {recorded:?}"
+        );
+        assert!(
+            recorded.iter().any(|(title, total, down)| title == "brew update" && *total == Some(1) && *down == 1),
+            "expected completion progress for brew update: {recorded:?}"
+        );
     }
 }

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="120" y1="80" x2="900" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B2838"/>
+      <stop offset="52%" stop-color="#1A352E"/>
+      <stop offset="100%" stop-color="#142620"/>
+    </linearGradient>
+    <radialGradient id="lantern" cx="72%" cy="24%" r="58%">
+      <stop offset="0%" stop-color="#E9A84C" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#52B788" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#142620" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="leafGrad" x1="340" y1="180" x2="680" y2="830" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6F7EC"/>
+      <stop offset="55%" stop-color="#8CE0B0"/>
+      <stop offset="100%" stop-color="#52B788"/>
+    </linearGradient>
+    <linearGradient id="accentGold" x1="512" y1="360" x2="512" y2="700" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6C570"/>
+      <stop offset="100%" stop-color="#E9A84C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle container -->
+  <rect x="48" y="48" width="928" height="928" rx="220" fill="url(#bg)"/>
+  <rect x="48" y="48" width="928" height="928" rx="220" fill="url(#lantern)"/>
+  <rect x="58" y="58" width="908" height="908" rx="210" stroke="#52B788" stroke-opacity="0.32" stroke-width="6"/>
+
+  <!-- Subtle distant Ghibli hill curve inside icon -->
+  <path d="M52 750 C260 660, 520 790, 972 690 L972 756 C972 878, 878 972, 756 972 L268 972 C146 972, 52 878, 52 756 Z" fill="#0F1E19" fill-opacity="0.55"/>
+
+  <!-- Botanical droplet / leaf silhouette -->
+  <path d="M512 184 C350 342, 276 474, 276 602 C276 742, 382 840, 512 840 C642 840, 748 742, 748 602 C748 474, 674 342, 512 184 Z" fill="url(#leafGrad)"/>
+
+  <!-- 3 parallel stream bars + downward chevron carved in deep forest ink -->
+  <rect x="412" y="378" width="44" height="176" rx="22" fill="#162A23"/>
+  <rect x="490" y="328" width="44" height="266" rx="22" fill="#162A23"/>
+  <rect x="568" y="378" width="44" height="176" rx="22" fill="#162A23"/>
+  <path d="M392 560 L512 684 L632 560" stroke="#162A23" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Warm lantern accent dot at apex -->
+  <circle cx="512" cy="274" r="20" fill="url(#accentGold)"/>
+</svg>

@@ -40,6 +40,7 @@ use tokio::{
 const INDEX_HTML: &str = include_str!("../ui/index.html");
 const APP_CSS: &str = include_str!("../ui/app.css");
 const APP_JS: &str = include_str!("../ui/app.js");
+const LOGO_PNG: &[u8] = include_bytes!("../ui/paradl-logo.png");
 
 /// Launch options for [`run_gui`].
 #[derive(Debug, Clone)]
@@ -50,6 +51,8 @@ pub struct GuiOptions {
     pub port: u16,
     /// Force opening in the system browser instead of a native WebView window.
     pub web: bool,
+    /// Run the HTTP/SSE server without opening any browser window (for native wrappers).
+    pub headless: bool,
 }
 
 impl Default for GuiOptions {
@@ -58,6 +61,7 @@ impl Default for GuiOptions {
             host: "127.0.0.1".to_string(),
             port: 0,
             web: false,
+            headless: false,
         }
     }
 }
@@ -305,6 +309,10 @@ async fn app_js() -> impl IntoResponse {
     )
 }
 
+async fn logo_png() -> impl IntoResponse {
+    ([(header::CONTENT_TYPE, "image/png")], LOGO_PNG)
+}
+
 #[derive(Serialize)]
 struct SseSnapshot {
     tasks: Vec<paradl_api::TaskInfo>,
@@ -414,6 +422,7 @@ pub fn build_gui_router(api_state: AppState, telemetry: Arc<TelemetryStore>) -> 
         .route("/", get(index_html))
         .route("/app.css", get(app_css))
         .route("/app.js", get(app_js))
+        .route("/paradl-logo.png", get(logo_png))
         .route("/api/events", get(sse_events))
         .route("/api/history", get(get_history))
         .route("/api/tasks/{task_id}/open", post(open_task_folder))
@@ -459,7 +468,7 @@ pub fn run_gui(opts: GuiOptions) -> Result<(), Error> {
     let url = format!("http://{bound_addr}/");
     eprintln!("paraDL GUI listening at {url}");
 
-    if opts.web || !open_app_window(&url) {
+    if !opts.headless && (opts.web || !open_app_window(&url)) {
         open_url_in_browser(&url);
     }
     runtime.block_on(async {

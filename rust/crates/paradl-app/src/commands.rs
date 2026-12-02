@@ -813,6 +813,7 @@ impl App {
             host: command.host.clone(),
             port: u16::try_from(command.port).unwrap_or(0),
             web: command.web,
+            headless: false,
         };
         match paradl_gui::run_gui(opts) {
             Ok(()) => ExitCode::Ok,

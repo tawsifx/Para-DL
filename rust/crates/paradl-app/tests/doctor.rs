@@ -71,7 +71,7 @@ fn doctor_report_has_all_required_fields_without_probing_python() {
     unsafe { std::env::remove_var("PARADL_MEDIA_WORKER") };
 
     assert!(!report.python_probed, "non-media doctor must not probe Python");
-    assert_eq!(report.binary_version, "1.0.0");
+    assert_eq!(report.binary_version, env!("CARGO_PKG_VERSION"));
     assert_eq!(report.oracle_version, "1.0.0");
     assert_eq!(report.media_protocol, MEDIA_PROTOCOL);
     assert_eq!(MEDIA_PROTOCOL, "paradl-media/1");

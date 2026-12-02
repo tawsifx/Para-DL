@@ -419,6 +419,7 @@ mod tests {
             doh_endpoint: None,
             connections: 16,
             downloader,
+            sink_factory: None,
         }
     }
 

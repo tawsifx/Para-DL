@@ -19,8 +19,8 @@
     },
     brew: {
       crate: "paradl-package · paradl-net",
-      cmd: "paradl brew install wget ffmpeg",
-      desc: "Resolves Homebrew bottles and uninstalled dependencies, prefetches verified archives into Homebrew's cache, and pours non-interactively."
+      cmd: "paradl brew install wget && paradl brew upgrade",
+      desc: "Resolves Homebrew bottles and uninstalled dependencies, prefetches verified archives into Homebrew's cache, and pours non-interactively with live progress bars."
     },
     github: {
       crate: "paradl-net · paradl-postproc",

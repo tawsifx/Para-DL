@@ -290,10 +290,11 @@ impl App {
                 None => Arc::new(EngineArtifactDownloader {
                     proxy: None,
                     doh_endpoint: self.config.doh_endpoint.clone(),
-                    sink_factory,
+                    sink_factory: sink_factory.clone(),
                     watchdog_factory,
                 }),
             },
+            sink_factory,
         })
     }
 

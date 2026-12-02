@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="site/assets/paradl-logo.png" alt="paraDL logo" width="112" />
+  <img src="site/assets/paradl-cover.png" alt="paraDL — 16-Channel Pure-Rust Download Manager & CLI" width="100%" />
 </p>
 
 # parallel-dl (`paradl`)
@@ -15,7 +15,7 @@
 >
 > **Website & Direct Downloads (`.exe` / `.dmg`):** [paradl.pages.dev](https://paradl.pages.dev)
 
-`parallel-dl` (`paraDL`) ships as a **Ghibli-inspired Desktop GUI** (`paraDL.app` / `paraDL.exe` / `paradl gui`) with the **`paradl` & `parallel-dl` CLI bundled inside**. Every desktop installer gives you both the visual download manager and the full 16-channel terminal engine with zero Python dependency.
+`parallel-dl` (`paraDL`) ships as a **Ghibli-themed Desktop GUI**—a native **SwiftUI macOS app** (`paraDL.app`), a **WebView2-powered Windows Setup Wizard & Desktop App** (`paraDL-GUI.exe`), and a **Linux Operate-mode UI** (`paradl-gui` / `paradl gui`)—with the **`paradl` & `parallel-dl` CLI bundled inside**. Every desktop installer gives you both the visual download manager and the full 16-channel terminal engine with zero Python dependency.
 
 ---
 
@@ -49,9 +49,9 @@ Download the latest `.dmg` or `.exe` package (each includes both the Desktop GUI
 
 | Platform | Architecture | Asset | Contents |
 |----------|--------------|-------|----------|
-| **Windows** | x64 | `paradl-v*-windows-x86_64.exe` | Desktop GUI (`paraDL.exe`) + CLI (`paradl.exe` added to `PATH`) |
-| **macOS** | Apple Silicon (ARM64) | `paradl-v*-macos-arm64.dmg` | `paraDL.app` + bundled CLI (`Install CLI.command`) |
-| **macOS** | Intel (x86_64) | `paradl-v*-macos-x86_64.dmg` | `paraDL.app` + bundled CLI (`Install CLI.command`) |
+| **Windows** | x64 | `paradl-v*-windows-x86_64.exe` | Ghibli-themed animated WebView2 installer (`paraDL-GUI.exe` + `paradl.exe` added to `PATH`) |
+| **macOS** | Apple Silicon (ARM64) | `paradl-v*-macos-arm64.dmg` | Native SwiftUI `paraDL.app` + `paradl-gui` + bundled CLI (`Install CLI.command`) |
+| **macOS** | Intel (x86_64) | `paradl-v*-macos-x86_64.dmg` | Native SwiftUI `paraDL.app` + `paradl-gui` + bundled CLI (`Install CLI.command`) |
 | **Linux** | x64 (`.deb`) | `paradl-v*-linux-x86_64.deb` | `paradl-gui` + `paradl` / `parallel-dl` + `.desktop` entry |
 | **Linux** | x64 (`.tar.gz`) | `paradl-v*-linux-x86_64.tar.gz` | `paradl-gui` + `paradl` / `parallel-dl` |
 
@@ -169,9 +169,9 @@ paradl brew update
 
 `paradl brew` resolves the bottle and its uninstalled dependencies, prefetches
 them into Homebrew's download cache, verifies digests, then pours with
-`NONINTERACTIVE=1 HOMEBREW_NO_AUTO_UPDATE=1 brew install`. `brew upgrade` without
-a formula upgrades all outdated formulae; `brew update` refreshes the metadata
-catalog. Both need `brew` on `PATH`.
+`NONINTERACTIVE=1 HOMEBREW_NO_AUTO_UPDATE=1 brew install` while displaying
+live progress bars. `brew upgrade` without a formula upgrades all outdated
+formulae; `brew update` refreshes the metadata catalog. Both need `brew` on `PATH`.
 
 ### Install a GitHub release binary
 
@@ -305,13 +305,16 @@ Brew, or other non-media routes.
 
 ## Contributor setup
 
-The framework is a pure-Rust Cargo workspace under `rust/`:
+The core engine and CLI live in the pure-Rust Cargo workspace under `rust/`, and the native macOS SwiftUI app lives under `macos/`:
 
 ```bash
 cd rust
 cargo build --all
 cargo test --all
 cargo clippy --all -- -D warnings
+
+# macOS native SwiftUI app
+swift build --package-path macos -c release
 ```
 
 ---
@@ -324,7 +327,7 @@ scripts and no `parallel-dl.py` shim:
 - `paradl` — primary command
 - `parallel-dl` — full-name alias (symlink to the same binary)
 
-`paradl --version` prints `parallel-dl (paradl) v1.1.0` for either name.
+`paradl --version` prints `parallel-dl (paradl) v1.2.0` for either name.
 
 ---
 

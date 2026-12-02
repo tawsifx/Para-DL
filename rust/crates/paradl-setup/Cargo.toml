@@ -1,0 +1,21 @@
+[package]
+name = "paradl-setup"
+description = "Ghibli-themed animated Windows setup wizard for paraDL (GUI + bundled CLI)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+base64.workspace = true
+serde_json.workspace = true
+tao = "0.32"
+wry = "0.50"

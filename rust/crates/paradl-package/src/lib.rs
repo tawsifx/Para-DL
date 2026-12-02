@@ -38,6 +38,8 @@ pub struct PackageContext {
     pub connections: u32,
     /// Injectable artifact download boundary.
     pub downloader: Arc<dyn ArtifactDownloader>,
+    /// Optional progress sink factory for package-manager operations.
+    pub sink_factory: Option<ProgressSinkFactory>,
 }
 
 /// Terminal result of an install operation.

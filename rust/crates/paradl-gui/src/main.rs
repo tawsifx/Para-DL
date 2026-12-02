@@ -8,6 +8,7 @@ fn main() {
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--web" => opts.web = true,
+            "--headless" => opts.headless = true,
             "--port" => {
                 if let Some(p) = args.next().and_then(|v| v.parse::<u16>().ok()) {
                     opts.port = p;

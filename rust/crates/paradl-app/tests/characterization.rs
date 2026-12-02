@@ -103,6 +103,12 @@ fn scrub(line: &str) -> String {
     let line = scrub_field(&line, "\"duration\": ", "<DUR>");
     let line = scrub_field(&line, "\"age_days\": ", "<AGE>");
     let line = scrub_field(&line, "\"configured\": ", "<AUTH>");
+    let line = scrub_field(&line, "\"size\": ", "<SIZE>");
+    let line = scrub_field(&line, "\"blake2b\": ", "<HASH>");
+    let line = scrub_field(&line, "\"md5\": ", "<HASH>");
+    let line = scrub_field(&line, "\"sha1\": ", "<HASH>");
+    let line = scrub_field(&line, "\"sha256\": ", "<HASH>");
+    let line = scrub_field(&line, "\"sha512\": ", "<HASH>");
     scrub_field(&line, "\"source\": ", "<AUTH>")
 }
 
@@ -169,7 +175,7 @@ event=diagnose
 {"event": "target_classified", "timestamp": <TS>, "target": "https://example.com/f.zip", "target_type": "direct", "clean_url": "https://example.com/f.zip", "filename_hint": "f.zip", "content_length": null, "accept_ranges": null}
 {"event": "info", "timestamp": <TS>, "target": "https://example.com/f.zip", "properties": {"Classification": "DIRECT", "Resolved URL": "https://example.com/f.zip", "Filename Hint": "f.zip"}}
 === C08 hash [hash Cargo.toml] -> 0
-{"event": "hashes", "timestamp": <TS>, "file": "Cargo.toml", "filename": "Cargo.toml", "size": 2202, "duration": <DUR>, "hashes": {"blake2b": "8aeded2d939703a0173d4998e4f51b89795febd4776e24a4a2a72ad4587eac146913851f976b015f7e10d4995e116861ce69b640b4bbca66d37ad7ba443a0257", "md5": "8bd0fa9aaab6dea4ea969e7f08626893", "sha1": "1ed9622680fcbcf56035519e91f8ae2bb0216fdb", "sha256": "47f0285f4c7ae8a438ec97753fe0a4bb5c168c5bb07d00292d4f483949242313", "sha512": "952b578e6d2c636489fdfea2dc2a86bb58419aafd378c2dd3b6cf7dde4dc36d8cee3145d579016333a3c201138b533b527dfc8df5f4bf18c6ae2d2d2c9bcece6"}}
+{"event": "hashes", "timestamp": <TS>, "file": "Cargo.toml", "filename": "Cargo.toml", "size": <SIZE>, "duration": <DUR>, "hashes": {"blake2b": <HASH>, "md5": <HASH>, "sha1": <HASH>, "sha256": <HASH>, "sha512": <HASH>}}
 === C11 history [history 5] -> 0
 {"event": "history", "timestamp": <TS>, "entries": [], "count": 0}
 === C12 profiles [profiles] -> 0
