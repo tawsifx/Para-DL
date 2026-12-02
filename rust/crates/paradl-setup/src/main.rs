@@ -28,8 +28,13 @@ fn run_windows_setup() -> Result<(), String> {
     #[derive(Debug, Deserialize)]
     #[serde(tag = "action", rename_all = "camelCase")]
     enum IpcCommand {
-        Install { config: InstallConfig },
-        Launch { #[serde(rename = "installDir")] install_dir: String },
+        Install {
+            config: InstallConfig,
+        },
+        Launch {
+            #[serde(rename = "installDir")]
+            install_dir: String,
+        },
         Close,
     }
 
@@ -110,7 +115,8 @@ fn run_windows_setup() -> Result<(), String> {
             }
             Event::UserEvent(SetupEvent::Progress(progress)) => {
                 if let Ok(json) = serde_json::to_string(&progress) {
-                    let _ = webview.evaluate_script(&format!("window.__onInstallProgress({json});"));
+                    let _ =
+                        webview.evaluate_script(&format!("window.__onInstallProgress({json});"));
                 }
             }
             _ => {}
@@ -129,6 +135,8 @@ fn main() {
     #[cfg(not(windows))]
     {
         let _ = installer::default_install_dir();
-        println!("paradl-setup is a Windows GUI installer. Run `cargo test -p paradl-setup` to test payload extraction.");
+        println!(
+            "paradl-setup is a Windows GUI installer. Run `cargo test -p paradl-setup` to test payload extraction."
+        );
     }
 }

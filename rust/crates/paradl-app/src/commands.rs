@@ -1050,7 +1050,8 @@ mod install_tests {
 
     #[test]
     fn expand_bin_dir_expands_tilde_and_leaves_absolute_paths() {
-        let home = std::env::var_os("HOME").expect("HOME is set on the test host");
+        let key = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+        let home = std::env::var_os(key).expect("home env var is set on the test host");
         assert_eq!(expand_bin_dir("~/bin"), PathBuf::from(home).join("bin"));
         assert_eq!(expand_bin_dir("/opt/pdl/bin"), PathBuf::from("/opt/pdl/bin"));
     }
